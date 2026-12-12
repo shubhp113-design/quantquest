@@ -1,0 +1,965 @@
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import {
+  GitBranch,
+  HelpCircle,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
+  RotateCcw,
+  ClipboardCheck,
+  Trophy,
+  Play,
+  Sparkles,
+} from 'lucide-react';
+import { GameShell, Panel, Badge, Button, MetricTile } from '@/components/ui/Primitives';
+import { readLocalJSON, writeLocalJSON } from '@/lib/storage';
+import { cn } from '@/lib/cn';
+
+type ShapeProp = 'square' | 'circle' | 'triangle' | 'diamond';
+type ColorProp = '#ef4444' | '#3b82f6' | '#22c55e' | '#eab308';
+type PatternProp = 'none' | 'stripe' | 'dot' | 'grid';
+type BorderProp = 'none' | 'thin' | 'thick' | 'double';
+type PropKey = 'shape' | 'color' | 'pattern' | 'border';
+
+interface FigureProps {
+  shape: ShapeProp;
+  color: ColorProp;
+  pattern: PatternProp;
+  border: BorderProp;
+}
+
+interface MoveLog {
+  id: number;
+  guess: FigureProps;
+  score: number;
+  totalProps: number;
+  valid: boolean;
+  eliminated: number;
+  remaining: number;
+}
+
+interface RoundSummary {
+  round: number;
+  moves: number;
+  logicErrors: number;
+  logicScore: number;
+}
+
+const PROPS: {
+  shapes: ShapeProp[];
+  colors: ColorProp[];
+  patterns: PatternProp[];
+  borders: BorderProp[];
+} = {
+  shapes: ['square', 'circle', 'triangle', 'diamond'],
+  colors: ['#ef4444', '#3b82f6', '#22c55e', '#eab308'],
+  patterns: ['none', 'stripe', 'dot', 'grid'],
+  borders: ['none', 'thin', 'thick', 'double'],
+};
+
+const COLOR_NAMES: Record<ColorProp, string> = {
+  '#ef4444': 'Red',
+  '#3b82f6': 'Blue',
+  '#22c55e': 'Green',
+  '#eab308': 'Yellow',
+};
+
+const MAX_ROUNDS = 3;
+const ZAPN_PB_KEY = 'qq_zapn_pb_v2';
+
+function readFigurePB(): number {
+  const existing = readLocalJSON<Record<string, number>>(ZAPN_PB_KEY, {});
+  return typeof existing.figureitout === 'number' ? existing.figureitout : 0;
+}
+
+function updateFigurePB(score: number): number {
+  const existing = readLocalJSON<Record<string, number>>(ZAPN_PB_KEY, {});
+  const best =
+    typeof existing.figureitout === 'number' ? Math.max(existing.figureitout, score) : score;
+  writeLocalJSON(ZAPN_PB_KEY, { ...existing, figureitout: best });
+  return best;
+}
+
+class LogicEngine {
+  candidates: FigureProps[] = [];
+  activeProps: PropKey[] = [];
+
+  init(round: number) {
+    this.activeProps = ['shape', 'color'];
+    if (round > 1) this.activeProps.push('pattern');
+    if (round > 2) this.activeProps.push('border');
+
+    this.candidates = [];
+    const shapes = PROPS.shapes;
+    const colors = PROPS.colors;
+    const patterns: PatternProp[] = round > 1 ? PROPS.patterns : ['none'];
+    const borders: BorderProp[] = round > 2 ? PROPS.borders : ['none'];
+
+    for (const s of shapes) {
+      for (const c of colors) {
+        for (const p of patterns) {
+          for (const b of borders) {
+            this.candidates.push({ shape: s, color: c, pattern: p, border: b });
+          }
+        }
+      }
+    }
+  }
+
+  matches(a: FigureProps, b: FigureProps): boolean {
+    return (
+      a.shape === b.shape &&
+      a.color === b.color &&
+      a.pattern === b.pattern &&
+      a.border === b.border
+    );
+  }
+
+  isValidMove(guess: FigureProps): boolean {
+    return this.candidates.some((c) => this.matches(c, guess));
+  }
+
+  calcScore(guess: FigureProps, target: FigureProps): number {
+    let score = 0;
+    if (guess.shape === target.shape) score += 1;
+    if (guess.color === target.color) score += 1;
+    if (this.activeProps.includes('pattern') && guess.pattern === target.pattern) score += 1;
+    if (this.activeProps.includes('border') && guess.border === target.border) score += 1;
+    return score;
+  }
+
+  filter(guess: FigureProps, score: number): number {
+    this.candidates = this.candidates.filter((c) => this.calcScore(guess, c) === score);
+    return this.candidates.length;
+  }
+}
+
+function FigurePreview({
+  figure,
+  size = 150,
+  className,
+}: {
+  figure: FigureProps;
+  size?: number;
+  className?: string;
+}) {
+  const uid = useId().replace(/:/g, '');
+  const s = size / 100;
+  const center = 50 * s;
+  const radius = 34 * s;
+  const patternUrl = figure.pattern !== 'none' ? `url(#${uid}-${figure.pattern})` : 'none';
+
+  const strokeWidth =
+    figure.border === 'thick'
+      ? 6 * s
+      : figure.border === 'thin'
+        ? 2.2 * s
+        : figure.border === 'double'
+          ? 7 * s
+          : 0;
+  const strokeColor =
+    figure.border === 'double'
+      ? 'rgba(255,255,255,0.85)'
+      : figure.border === 'none'
+        ? 'none'
+        : 'rgba(255,255,255,0.75)';
+
+  const renderShape = (fill: string, stroke: string, sw: number, scale = 1) => {
+    const r = radius * scale;
+    if (figure.shape === 'circle') {
+      return (
+        <circle
+          cx={center}
+          cy={center}
+          r={r}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+        />
+      );
+    }
+    if (figure.shape === 'square') {
+      const dim = r * 1.6;
+      const offset = (size - dim) / 2;
+      return (
+        <rect
+          x={offset}
+          y={offset}
+          width={dim}
+          height={dim}
+          rx={4 * s}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+        />
+      );
+    }
+    if (figure.shape === 'triangle') {
+      const w = r * 1.9;
+      const points = `${center},${center - r} ${center - w / 2},${center + r / 1.45} ${center + w / 2},${center + r / 1.45}`;
+      return (
+        <polygon
+          points={points}
+          fill={fill}
+          stroke={stroke}
+          strokeWidth={sw}
+          strokeLinejoin="round"
+        />
+      );
+    }
+    const d = r * 1.85;
+    const points = `${center},${center - d / 2} ${center + d / 2},${center} ${center},${center + d / 2} ${center - d / 2},${center}`;
+    return (
+      <polygon
+        points={points}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={sw}
+        strokeLinejoin="round"
+      />
+    );
+  };
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className={cn('w-full h-full', className)}>
+      <defs>
+        <pattern
+          id={`${uid}-stripe`}
+          patternUnits="userSpaceOnUse"
+          width={10 * s}
+          height={10 * s}
+          patternTransform="rotate(45)"
+        >
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2={10 * s}
+            stroke="rgba(255,255,255,0.42)"
+            strokeWidth={3.5 * s}
+          />
+        </pattern>
+        <pattern
+          id={`${uid}-dot`}
+          patternUnits="userSpaceOnUse"
+          width={10 * s}
+          height={10 * s}
+        >
+          <circle cx={5 * s} cy={5 * s} r={2.2 * s} fill="rgba(255,255,255,0.45)" />
+        </pattern>
+        <pattern
+          id={`${uid}-grid`}
+          patternUnits="userSpaceOnUse"
+          width={10 * s}
+          height={10 * s}
+        >
+          <path
+            d={`M ${10 * s} 0 L 0 0 0 ${10 * s}`}
+            fill="none"
+            stroke="rgba(255,255,255,0.42)"
+            strokeWidth={2 * s}
+          />
+        </pattern>
+      </defs>
+
+      {renderShape(figure.color, 'none', 0)}
+      {renderShape(patternUrl, strokeColor, strokeWidth)}
+      {figure.border === 'double' &&
+        renderShape('none', '#06090f', 2.4 * s, 0.96)}
+    </svg>
+  );
+}
+
+function ShapeIcon({ shape }: { shape: ShapeProp }) {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
+      {shape === 'square' && <rect x="4" y="4" width="16" height="16" rx="2.5" />}
+      {shape === 'circle' && <circle cx="12" cy="12" r="8.5" />}
+      {shape === 'triangle' && <polygon points="12,3.5 21,19.5 3,19.5" />}
+      {shape === 'diamond' && <polygon points="12,2.5 21.5,12 12,21.5 2.5,12" />}
+    </svg>
+  );
+}
+
+function PatternIcon({ pattern }: { pattern: PatternProp }) {
+  if (pattern === 'none') {
+    return <span className="text-[10px] font-mono uppercase">Solid</span>;
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-current" fill="none" strokeWidth="2">
+      {pattern === 'stripe' && (
+        <>
+          <line x1="4" y1="20" x2="20" y2="4" />
+          <line x1="4" y1="12" x2="12" y2="4" />
+          <line x1="12" y1="20" x2="20" y2="12" />
+        </>
+      )}
+      {pattern === 'dot' && (
+        <>
+          <circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="17" cy="7" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="7" cy="17" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="17" cy="17" r="1.5" fill="currentColor" stroke="none" />
+        </>
+      )}
+      {pattern === 'grid' && (
+        <>
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <line x1="12" y1="4" x2="12" y2="20" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function BorderIcon({ border }: { border: BorderProp }) {
+  if (border === 'none') {
+    return <span className="text-[10px] font-mono uppercase">None</span>;
+  }
+  if (border === 'thin') {
+    return <div className="w-5 h-5 rounded border border-current" />;
+  }
+  if (border === 'thick') {
+    return <div className="w-5 h-5 rounded border-[3px] border-current" />;
+  }
+  return <div className="w-5 h-5 rounded border-4 border-double border-current" />;
+}
+
+const DEFAULT_CURRENT: FigureProps = {
+  shape: 'square',
+  color: '#ef4444',
+  pattern: 'none',
+  border: 'none',
+};
+
+export function FigureItOutGamePage() {
+  const engineRef = useRef<LogicEngine>(new LogicEngine());
+  const moveIdRef = useRef(1);
+
+  const [phase, setPhase] = useState<'start' | 'playing' | 'won' | 'analysis' | 'complete'>('start');
+  const [round, setRound] = useState(1);
+  const [possibilities, setPossibilities] = useState(16);
+  const [target, setTarget] = useState<FigureProps>(DEFAULT_CURRENT);
+  const [current, setCurrent] = useState<FigureProps>(DEFAULT_CURRENT);
+  const [roundLog, setRoundLog] = useState<MoveLog[]>([]);
+  const [completedRounds, setCompletedRounds] = useState<RoundSummary[]>([]);
+  const [errorFlash, setErrorFlash] = useState(false);
+  const [pb, setPb] = useState<number>(() => readFigurePB());
+
+  const initRound = useCallback((roundNum: number) => {
+    const engine = engineRef.current;
+    engine.init(roundNum);
+
+    const pickIdx = Math.floor(Math.random() * engine.candidates.length);
+    const pickedTarget = { ...engine.candidates[pickIdx] };
+
+    setRound(roundNum);
+    setTarget(pickedTarget);
+    setCurrent({
+      shape: 'square',
+      color: '#ef4444',
+      pattern: 'none',
+      border: 'none',
+    });
+    setRoundLog([]);
+    setPossibilities(engine.candidates.length);
+    setErrorFlash(false);
+    setPhase('playing');
+  }, []);
+
+  const startGame = useCallback(() => {
+    setCompletedRounds([]);
+    initRound(1);
+  }, [initRound]);
+
+  const submitGuess = useCallback(() => {
+    if (phase !== 'playing') return;
+    const engine = engineRef.current;
+    const guess: FigureProps = {
+      shape: current.shape,
+      color: current.color,
+      pattern: round > 1 ? current.pattern : 'none',
+      border: round > 2 ? current.border : 'none',
+    };
+
+    const score = engine.calcScore(guess, target);
+    const totalProps = engine.activeProps.length;
+    const isLogicallyValid = engine.isValidMove(guess);
+    const optionsBefore = engine.candidates.length;
+    const optionsAfter = engine.filter(guess, score);
+
+    const logItem: MoveLog = {
+      id: moveIdRef.current++,
+      guess,
+      score,
+      totalProps,
+      valid: isLogicallyValid,
+      eliminated: optionsBefore - optionsAfter,
+      remaining: optionsAfter,
+    };
+
+    setRoundLog((prev) => [...prev, logItem]);
+    setPossibilities(optionsAfter);
+
+    if (score === totalProps) {
+      setPhase('won');
+    } else if (!isLogicallyValid) {
+      setErrorFlash(true);
+      window.setTimeout(() => setErrorFlash(false), 350);
+    }
+  }, [phase, current, round, target]);
+
+  const currentRoundLogicScore = useMemo(() => {
+    if (roundLog.length === 0) return 100;
+    const errors = roundLog.filter((l) => !l.valid).length;
+    return Math.round(((roundLog.length - errors) / roundLog.length) * 100);
+  }, [roundLog]);
+
+  const openAnalysis = () => {
+    setPhase('analysis');
+  };
+
+  const advanceAfterAnalysis = () => {
+    const errors = roundLog.filter((l) => !l.valid).length;
+    const summary: RoundSummary = {
+      round,
+      moves: roundLog.length,
+      logicErrors: errors,
+      logicScore: currentRoundLogicScore,
+    };
+    const nextCompleted = [...completedRounds, summary];
+    setCompletedRounds(nextCompleted);
+
+    if (round >= MAX_ROUNDS) {
+      const avgLogic = Math.round(
+        nextCompleted.reduce((acc, r) => acc + r.logicScore, 0) / nextCompleted.length
+      );
+      setPb(updateFigurePB(avgLogic));
+      setPhase('complete');
+    } else {
+      initRound(round + 1);
+    }
+  };
+
+  const sessionAvgScore = useMemo(() => {
+    if (completedRounds.length === 0) return 0;
+    return Math.round(
+      completedRounds.reduce((acc, r) => acc + r.logicScore, 0) / completedRounds.length
+    );
+  }, [completedRounds]);
+
+  const totalSessionMoves = useMemo(
+    () => completedRounds.reduce((acc, r) => acc + r.moves, 0),
+    [completedRounds]
+  );
+
+  const totalSessionErrors = useMemo(
+    () => completedRounds.reduce((acc, r) => acc + r.logicErrors, 0),
+    [completedRounds]
+  );
+
+  return (
+    <GameShell
+      title="Figure It Out"
+      category="Inductive Logic"
+      backTo="/zap-n"
+      accentTone="violet"
+      hud={
+        <div className="flex items-center gap-4 text-xs font-mono">
+          <div className="flex items-center gap-1.5">
+            <span className="text-slate-500 uppercase text-[10px]">Possibilities</span>
+            <span
+              className={cn(
+                'font-bold tabular-nums',
+                possibilities === 1 ? 'text-emerald-400' : 'text-slate-100'
+              )}
+            >
+              {phase === 'start' ? '—' : possibilities}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-slate-500 uppercase text-[10px]">Round</span>
+            <span className="font-bold text-violet-400 tabular-nums">
+              {round}/{MAX_ROUNDS}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-slate-500 uppercase text-[10px]">PB</span>
+            <span className="font-bold text-amber-400 tabular-nums">{pb}%</span>
+          </div>
+        </div>
+      }
+      footerHint="Deduce the hidden figure in 3 progressive rounds · Round 1: Shape+Color · Round 2: +Pattern · Round 3: +Border"
+    >
+      {phase === 'start' && (
+        <div className="max-w-lg mx-auto">
+          <Panel accent="violet" className="text-center py-10 space-y-6">
+            <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center mx-auto text-violet-400">
+              <GitBranch className="w-7 h-7" />
+            </div>
+            <div>
+              <Badge tone="violet" className="mb-2">
+                Constraint Satisfaction Engine
+              </Badge>
+              <h2 className="text-2xl font-black text-white tracking-tight">LOGIC ENGINE</h2>
+              <p className="mt-3 text-sm text-slate-400 leading-relaxed max-w-md mx-auto">
+                Construct candidate figures to deduce the hidden target. After every guess, the
+                green pips reveal how many attributes match exactly—and the engine audits whether
+                your move was logically consistent with all prior clues.
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5 text-left">
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+                <div className="text-[10px] font-mono text-violet-400 uppercase">Round 1</div>
+                <div className="text-xs font-bold text-slate-200 mt-0.5">16 States</div>
+                <div className="text-[11px] text-slate-500">Shape, Color</div>
+              </div>
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+                <div className="text-[10px] font-mono text-violet-400 uppercase">Round 2</div>
+                <div className="text-xs font-bold text-slate-200 mt-0.5">64 States</div>
+                <div className="text-[11px] text-slate-500">+ Pattern</div>
+              </div>
+              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
+                <div className="text-[10px] font-mono text-violet-400 uppercase">Round 3</div>
+                <div className="text-xs font-bold text-slate-200 mt-0.5">256 States</div>
+                <div className="text-[11px] text-slate-500">+ Border</div>
+              </div>
+            </div>
+            <Button variant="primary" size="lg" onClick={startGame} className="w-full bg-violet-600 hover:bg-violet-500 border-violet-500/50">
+              <Play className="w-4 h-4" />
+              Start Analysis
+            </Button>
+          </Panel>
+        </div>
+      )}
+
+      {(phase === 'playing' || phase === 'won') && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left Column: Property Controls */}
+          <div className="lg:col-span-4 space-y-3.5">
+            <Panel padded={false} className="p-4">
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-3">
+                1. Shape
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {PROPS.shapes.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={phase !== 'playing'}
+                    onClick={() => setCurrent((prev) => ({ ...prev, shape: s }))}
+                    title={s}
+                    className={cn(
+                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:opacity-50',
+                      current.shape === s
+                        ? 'border-violet-400 bg-violet-500/15 text-violet-300 -translate-y-0.5'
+                        : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    )}
+                  >
+                    <ShapeIcon shape={s} />
+                  </button>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel padded={false} className="p-4">
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-3">
+                2. Color
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {PROPS.colors.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    disabled={phase !== 'playing'}
+                    onClick={() => setCurrent((prev) => ({ ...prev, color: c }))}
+                    title={COLOR_NAMES[c]}
+                    className={cn(
+                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:opacity-50',
+                      current.color === c
+                        ? 'border-violet-400 bg-violet-500/15 -translate-y-0.5'
+                        : 'border-slate-800 bg-slate-900/80 hover:border-slate-700'
+                    )}
+                  >
+                    <span
+                      className="w-6 h-6 rounded-full shadow-inner"
+                      style={{ backgroundColor: c }}
+                    />
+                  </button>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel
+              padded={false}
+              className={cn('p-4 transition-opacity', round < 2 && 'opacity-40 pointer-events-none')}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  3. Pattern
+                </span>
+                {round < 2 && <Badge tone="neutral">Round 2</Badge>}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {PROPS.patterns.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    disabled={phase !== 'playing' || round < 2}
+                    onClick={() => setCurrent((prev) => ({ ...prev, pattern: p }))}
+                    title={p}
+                    className={cn(
+                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer',
+                      current.pattern === p
+                        ? 'border-violet-400 bg-violet-500/15 text-violet-300 -translate-y-0.5'
+                        : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    )}
+                  >
+                    <PatternIcon pattern={p} />
+                  </button>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel
+              padded={false}
+              className={cn('p-4 transition-opacity', round < 3 && 'opacity-40 pointer-events-none')}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  4. Border
+                </span>
+                {round < 3 && <Badge tone="neutral">Round 3</Badge>}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {PROPS.borders.map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    disabled={phase !== 'playing' || round < 3}
+                    onClick={() => setCurrent((prev) => ({ ...prev, border: b }))}
+                    title={b}
+                    className={cn(
+                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer',
+                      current.border === b
+                        ? 'border-violet-400 bg-violet-500/15 text-violet-300 -translate-y-0.5'
+                        : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    )}
+                  >
+                    <BorderIcon border={b} />
+                  </button>
+                ))}
+              </div>
+            </Panel>
+          </div>
+
+          {/* Center Column: Construction & Hidden Target */}
+          <div className="lg:col-span-4">
+            <Panel accent="violet" className="h-full flex flex-col items-center justify-between py-6 relative">
+              {/* Target Card */}
+              <div className="w-full flex items-center justify-between mb-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 block">
+                    Construction
+                  </span>
+                  <span className="text-xs font-mono text-slate-400 capitalize">
+                    {current.shape} · {COLOR_NAMES[current.color]}
+                    {round > 1 ? ` · ${current.pattern}` : ''}
+                    {round > 2 ? ` · ${current.border}` : ''}
+                  </span>
+                </div>
+
+                <div className="flex flex-col items-center">
+                  <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-1">
+                    Target
+                  </span>
+                  <div
+                    className={cn(
+                      'w-16 h-16 rounded-xl border-2 flex items-center justify-center overflow-hidden transition-all duration-500',
+                      phase === 'won'
+                        ? 'bg-slate-900 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]'
+                        : 'bg-slate-900/80 border-slate-700'
+                    )}
+                  >
+                    {phase === 'won' ? (
+                      <FigurePreview figure={target} size={80} />
+                    ) : (
+                      <HelpCircle className="w-7 h-7 text-slate-600" />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Main Preview */}
+              <div className="w-56 h-56 rounded-2xl bg-[#06090f] border border-slate-800 flex items-center justify-center p-4 shadow-inner my-4">
+                <FigurePreview
+                  figure={{
+                    shape: current.shape,
+                    color: current.color,
+                    pattern: round > 1 ? current.pattern : 'none',
+                    border: round > 2 ? current.border : 'none',
+                  }}
+                  size={150}
+                />
+              </div>
+
+              {/* Action Button */}
+              <div className="w-full space-y-2">
+                {phase === 'playing' ? (
+                  <Button
+                    variant={errorFlash ? 'danger' : 'primary'}
+                    size="lg"
+                    onClick={submitGuess}
+                    className={cn(
+                      'w-full',
+                      !errorFlash && 'bg-violet-600 hover:bg-violet-500 border-violet-500/50'
+                    )}
+                  >
+                    {errorFlash ? 'Logically Impossible Guess!' : 'Check Match'}
+                  </Button>
+                ) : (
+                  <Button variant="emerald" size="lg" onClick={openAnalysis} className="w-full">
+                    <ClipboardCheck className="w-4 h-4" />
+                    Analyze Round
+                  </Button>
+                )}
+              </div>
+            </Panel>
+          </div>
+
+          {/* Right Column: Logic Stream */}
+          <div className="lg:col-span-4">
+            <Panel className="h-full flex flex-col max-h-[540px]">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                  Logic Stream
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">
+                  {roundLog.length} {roundLog.length === 1 ? 'guess' : 'guesses'}
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                {roundLog.length === 0 ? (
+                  <div className="h-40 flex items-center justify-center text-xs font-mono text-slate-600">
+                    Awaiting first hypothesis...
+                  </div>
+                ) : (
+                  [...roundLog].reverse().map((entry, revIdx) => {
+                    const attemptNum = roundLog.length - revIdx;
+                    return (
+                      <div
+                        key={entry.id}
+                        className={cn(
+                          'rounded-xl p-3 border flex items-center justify-between',
+                          entry.score === entry.totalProps
+                            ? 'bg-emerald-950/25 border-emerald-500/40'
+                            : entry.valid
+                              ? 'bg-slate-900/70 border-slate-800'
+                              : 'bg-rose-950/20 border-rose-500/35'
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-[11px] text-slate-500 w-5">
+                            #{attemptNum}
+                          </span>
+                          <div className="w-10 h-10 rounded-lg bg-[#06090f] border border-slate-800 p-1 shrink-0">
+                            <FigurePreview figure={entry.guess} size={40} />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-slate-200">
+                              {entry.score}/{entry.totalProps} Match
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-500">
+                              {entry.remaining} left
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {Array.from({ length: entry.totalProps }).map((_, pipIdx) => (
+                            <span
+                              key={pipIdx}
+                              className={cn(
+                                'w-2.5 h-2.5 rounded-full',
+                                pipIdx < entry.score
+                                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
+                                  : 'bg-slate-700'
+                              )}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </Panel>
+          </div>
+        </div>
+      )}
+
+      {phase === 'analysis' && (
+        <Panel accent="violet" className="max-w-3xl mx-auto space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <Badge tone="violet" className="mb-1.5">
+                Round {round} of {MAX_ROUNDS} Audit
+              </Badge>
+              <h2 className="text-xl font-black text-white">ROUND ANALYSIS</h2>
+              <p className="text-xs text-slate-400">
+                Each move is evaluated against the remaining logically valid state space.
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Logic Score
+              </div>
+              <div
+                className={cn(
+                  'font-mono text-3xl font-black tabular-nums',
+                  currentRoundLogicScore === 100
+                    ? 'text-emerald-400'
+                    : currentRoundLogicScore > 70
+                      ? 'text-amber-400'
+                      : 'text-rose-400'
+                )}
+              >
+                {currentRoundLogicScore}%
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+            {roundLog.map((log, idx) => {
+              const isSolved = log.score === log.totalProps;
+              return (
+                <div
+                  key={log.id}
+                  className={cn(
+                    'p-3.5 rounded-xl border flex items-center justify-between gap-4',
+                    log.valid
+                      ? 'bg-slate-900/70 border-slate-800'
+                      : 'bg-rose-950/25 border-rose-500/40'
+                  )}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="font-mono text-xs font-bold text-slate-500 w-6">
+                      #{idx + 1}
+                    </span>
+                    <div className="w-11 h-11 rounded-lg bg-[#06090f] border border-slate-700 p-1 shrink-0">
+                      <FigurePreview figure={log.guess} size={44} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 mb-0.5">
+                        {isSolved ? (
+                          <Badge tone="sky">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Solved
+                          </Badge>
+                        ) : log.valid ? (
+                          <Badge tone="emerald">Optimal</Badge>
+                        ) : (
+                          <Badge tone="rose">
+                            <AlertCircle className="w-3 h-3" />
+                            Logic Error
+                          </Badge>
+                        )}
+                        <span className="text-[11px] font-mono text-slate-400">
+                          {log.score}/{log.totalProps} matched
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        Eliminated <span className="text-white font-bold font-mono">{log.eliminated}</span>{' '}
+                        possibilities
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                      Remaining
+                    </div>
+                    <div className="font-mono text-lg font-bold text-slate-100 tabular-nums">
+                      {log.remaining}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-slate-800">
+            <Button
+              variant="primary"
+              size="md"
+              onClick={advanceAfterAnalysis}
+              className="bg-violet-600 hover:bg-violet-500 border-violet-500/50"
+            >
+              {round >= MAX_ROUNDS ? 'Finish Assessment' : `Proceed to Round ${round + 1}`}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </Panel>
+      )}
+
+      {phase === 'complete' && (
+        <div className="max-w-xl mx-auto">
+          <Panel accent="emerald" className="text-center py-8 space-y-6">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <div>
+              <Badge tone="emerald" className="mb-2">
+                3-Round Assessment Complete
+              </Badge>
+              <div className="font-mono text-5xl font-black text-white tabular-nums mt-1">
+                {sessionAvgScore}%
+              </div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 mt-1">
+                Average Logic Consistency
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <MetricTile label="Total Guesses" value={totalSessionMoves} tone="sky" />
+              <MetricTile
+                label="Logic Errors"
+                value={totalSessionErrors}
+                tone={totalSessionErrors === 0 ? 'emerald' : 'rose'}
+              />
+              <MetricTile label="Personal Best" value={`${pb}%`} tone="amber" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-left">
+              {completedRounds.map((r) => (
+                <div
+                  key={r.round}
+                  className="rounded-xl bg-slate-900/70 border border-slate-800 p-3"
+                >
+                  <div className="text-[10px] font-mono text-slate-500 uppercase">
+                    Round {r.round}
+                  </div>
+                  <div className="font-mono text-lg font-bold text-slate-100 mt-0.5">
+                    {r.logicScore}%
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {r.moves} moves · {r.logicErrors} err
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <Button variant="primary" size="lg" onClick={startGame} className="w-full bg-violet-600 hover:bg-violet-500 border-violet-500/50">
+              <RotateCcw className="w-4 h-4" />
+              Run New Assessment
+            </Button>
+          </Panel>
+        </div>
+      )}
+    </GameShell>
+  );
+}
