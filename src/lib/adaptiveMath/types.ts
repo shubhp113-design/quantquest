@@ -1,4 +1,4 @@
-export type SkillId = 'add' | 'sub' | 'mul' | 'div';
+export type SkillId = 'add' | 'sub' | 'mul' | 'div' | 'advanced';
 
 export type ComboTier = 'Basic' | 'Super' | 'Hyper' | 'Ultra';
 
@@ -15,6 +15,7 @@ export type CognitiveTag =
   | 'near_round'
   | 'trailing_zero'
   | 'multi_digit_3plus'
+  | 'mega_digit_5plus'
   | 'times_table'
   | 'mul_easy_digit'
   | 'mul_digit_6'
@@ -31,7 +32,19 @@ export type CognitiveTag =
   | 'div_2digit'
   | 'div_quot_2digit'
   | 'div_quot_3plus'
-  | 'div_borrow_heavy';
+  | 'div_borrow_heavy'
+  | 'adv_square'
+  | 'adv_sqrt'
+  | 'adv_cube'
+  | 'adv_percent'
+  | 'adv_power'
+  | 'adv_compound';
+
+export interface MentalTip {
+  headline: string;
+  steps: string[];
+  takeaway: string;
+}
 
 export interface AdaptiveProblem {
   id: string;
@@ -40,21 +53,27 @@ export interface AdaptiveProblem {
   a: number;
   b: number;
   answer: number;
+  /** Display equation string (supports standard ops & advanced expressions) */
   eq: string;
-  /** Expected median solve time in seconds from frozen cognitive-load model */
+  /** Stacked vertical format flag for 5+ digit addition/subtraction (mirrors MathTrainer dh) */
+  stacked?: { top: string; op: '+' | '−'; bottom: string };
+  /** Expected median solve time in seconds (alpha / med) from frozen feature model */
   alpha: number;
   lnAlpha: number;
-  /** Monotonic 1.0 - 100.0 level mapped from lnAlpha */
+  /** Monotonic 1.0 - 100.0 difficulty level */
   estimatedLevel: number;
-  /** Per-question timeout derived from alpha (~4x alpha, sensibly clamped) */
+  /** Per-question timeout in seconds (minimum 15s, mirrors MathTrainer.ai) */
   timeoutSec: number;
   tags: CognitiveTag[];
-  steps: string[];
+  tip: MentalTip;
 }
 
 export interface SkillTrackState {
   level: number;
   warmLevel: number;
+  /** Level at start of current session for ↑ gain display */
+  sessionInitial: number;
+  unlocked: boolean;
   enabled: boolean;
   solvedCount: number;
   /** Recent speed percentiles (newest first) for exponentially decayed progression */
@@ -74,16 +93,25 @@ export interface ComboState {
   streak: number;
   bestTier: ComboTier;
   bestLength: number;
+  longestToday: number;
+}
+
+export interface ActivityEntry {
+  epoch: number;
+  questions: number;
+  workload: number;
 }
 
 export interface LevelHistoryPoint {
   round: number;
   timestamp: string;
+  sessionId: number;
   overallLevel: number;
   add: number;
   sub: number;
   mul: number;
   div: number;
+  advanced: number;
   mentalWorkload: number;
   roundPercentile: number;
 }
@@ -94,39 +122,59 @@ export interface QuestionAttemptResult {
   ratio: number;
   percentile: number;
   outcome: 'solved' | 'aborted' | 'timeout';
+  epoch: number;
+}
+
+export interface SkillDelta {
+  levelDelta: number;
+  warmDelta: number;
+  sessionGain: number;
+  newLevel: number;
+  newWarm: number;
+  unlockedNow: boolean;
 }
 
 export interface RoundOutcomeSummary {
   roundNumber: number;
   status: 'advanced' | 'warming' | 'hold' | 'aborted' | 'timeout';
-  comboTierBefore: ComboTier;
+  solvedCount: number;
+  comboTierAchieved: ComboTier | null;
   comboTierAfter: ComboTier;
   nextComboLength: number;
+  speedAdjective: string;
   attempts: QuestionAttemptResult[];
   roundPercentile: number;
   masteryThreshold: number;
   workloadGained: number;
-  skillDeltas: Record<SkillId, { levelDelta: number; warmDelta: number; newLevel: number; newWarm: number }>;
+  skillDeltas: Record<SkillId, SkillDelta>;
   abortedAttempt: QuestionAttemptResult | null;
+  newlyUnlockedSkills: SkillId[];
 }
 
 export interface AdaptiveProfileState {
   version: number;
+  sessionId: number;
   skills: Record<SkillId, SkillTrackState>;
   combos: ComboState;
   tagStats: Partial<Record<CognitiveTag, TagStat>>;
   recentKeys: string[];
+  activityLog: ActivityEntry[];
+  dailyGoalSec: number;
   mentalWorkload: number;
   totalRounds: number;
   totalSolved: number;
   speedPreset: SpeedTargetPreset;
+  touchKeypad: boolean;
+  flipKeypad: boolean;
   history: LevelHistoryPoint[];
   lastActiveAt: string | null;
 }
 
+export const ALL_SKILLS: SkillId[] = ['add', 'sub', 'mul', 'div', 'advanced'];
+
 export const SKILL_META: Record<
   SkillId,
-  { label: string; short: string; symbol: string; accent: string; barClass: string }
+  { label: string; short: string; symbol: string; accent: string; barClass: string; color: string }
 > = {
   add: {
     label: 'Addition',
@@ -134,6 +182,7 @@ export const SKILL_META: Record<
     symbol: '+',
     accent: 'text-sky-400',
     barClass: 'bg-sky-500',
+    color: '#38bdf8',
   },
   sub: {
     label: 'Subtraction',
@@ -141,6 +190,7 @@ export const SKILL_META: Record<
     symbol: '−',
     accent: 'text-cyan-400',
     barClass: 'bg-cyan-500',
+    color: '#22d3ee',
   },
   mul: {
     label: 'Multiplication',
@@ -148,6 +198,7 @@ export const SKILL_META: Record<
     symbol: '×',
     accent: 'text-violet-400',
     barClass: 'bg-violet-500',
+    color: '#a78bfa',
   },
   div: {
     label: 'Division',
@@ -155,6 +206,15 @@ export const SKILL_META: Record<
     symbol: '÷',
     accent: 'text-emerald-400',
     barClass: 'bg-emerald-500',
+    color: '#10b981',
+  },
+  advanced: {
+    label: 'Advanced',
+    short: 'ADV',
+    symbol: 'x²',
+    accent: 'text-amber-400',
+    barClass: 'bg-amber-500',
+    color: '#f59e0b',
   },
 };
 
@@ -168,7 +228,8 @@ export const TAG_LABELS: Record<CognitiveTag, string> = {
   borrow_zero: 'Chained Zero Borrows',
   near_round: 'Near-Round Shortcut',
   trailing_zero: 'Trailing Zeros',
-  multi_digit_3plus: '3+ Digit Operands',
+  multi_digit_3plus: '3–4 Digit Operands',
+  mega_digit_5plus: '5–10 Digit Operands',
   times_table: 'Times Table (≤12)',
   mul_easy_digit: 'Easy Factors (0/1/2/5)',
   mul_digit_6: 'Multiply ×6',
@@ -186,6 +247,12 @@ export const TAG_LABELS: Record<CognitiveTag, string> = {
   div_quot_2digit: '2-Digit Quotient',
   div_quot_3plus: '3+ Digit Quotient',
   div_borrow_heavy: 'Long-Div Borrow Heavy',
+  adv_square: 'Squares (n²)',
+  adv_sqrt: 'Square Roots (√n)',
+  adv_cube: 'Cubes (n³)',
+  adv_percent: 'Percentages',
+  adv_power: 'Powers',
+  adv_compound: 'Multi-Step Ops',
 };
 
 export const SPEED_PRESETS: Record<
@@ -195,16 +262,16 @@ export const SPEED_PRESETS: Record<
   standard: {
     label: 'Standard (50th)',
     threshold: 0.5,
-    description: 'Beat the reference median (t ≤ α) to climb levels.',
+    description: 'MathTrainer.ai default: beat median reference speed (t ≤ α) to climb.',
   },
   fast: {
     label: 'Fast (60th)',
     threshold: 0.6,
-    description: 'Beat ~0.87× reference median for rapid interview fluency.',
+    description: 'Beat ~0.89× reference median for rapid interview fluency.',
   },
   quant: {
     label: 'Quant Desk (70th)',
     threshold: 0.7,
-    description: 'Beat ~0.75× reference median for prop-trading execution speed.',
+    description: 'Beat ~0.79× reference median for prop-trading execution speed.',
   },
 };
