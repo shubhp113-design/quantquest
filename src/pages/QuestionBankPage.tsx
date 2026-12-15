@@ -29,14 +29,21 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { readLocalJSON, writeLocalJSON } from '@/lib/storage';
+import { loadOfflineQuestionsSnapshot, saveQuestionsToCache } from '@/lib/offlineCache';
+import {
+  enqueueSyncMutation,
+  getLocalProgressKey,
+  isOfflineOrNetworkError,
+  readSyncQueue,
+} from '@/lib/offlineSync';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOffline } from '@/contexts/OfflineContext';
 import { MathContent } from '@/components/MathContent';
 import { Badge, Button, MetricTile, PageHeader, Panel } from '@/components/ui/Primitives';
 import { cn } from '@/lib/cn';
 import type { Question, QuestionProgressMap } from '@/types';
 
 const ITEMS_PER_PAGE = 50;
-const LOCAL_PROGRESS_KEY = 'qq_question_progress_v2';
 const LOCAL_FLAGS_KEY = 'quantquest_flags';
 const GEMINI_KEY_STORAGE = 'GEMINI_API_KEY';
 
@@ -166,10 +173,14 @@ function difficultyTone(diff: string): 'emerald' | 'amber' | 'rose' | 'neutral' 
 
 export function QuestionBankPage() {
   const { user, isGuest } = useAuth();
+  const { isOnline, pendingSyncCount } = useOffline();
 
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
   const [usingFallback, setUsingFallback] = useState(false);
+  const [bankSource, setBankSource] = useState<'cloud' | 'idb-cache' | 'bundled-snapshot' | 'fallback'>(
+    'bundled-snapshot'
+  );
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [progress, setProgress] = useState<QuestionProgressMap>({});
@@ -231,32 +242,66 @@ export function QuestionBankPage() {
     setFetchError(null);
     setUsingFallback(false);
 
+    const progKey = getLocalProgressKey(user?.id ?? null);
+    const localProgress = readLocalJSON<QuestionProgressMap>(progKey, {});
+    setProgress(localProgress);
+
+    // 1. Offline-first instant load from IndexedDB cache or Workbox-precached bundled snapshot (1,769 questions)
+    let hasOfflineBank = false;
+    const offlineSnap = await loadOfflineQuestionsSnapshot();
+    if (offlineSnap && offlineSnap.questions.length > 0) {
+      setQuestions(offlineSnap.questions);
+      setBankSource(offlineSnap.source);
+      hasOfflineBank = true;
+      setLoading(false);
+    }
+
+    // 2. If offline, we're already done with the full local question bank + local progress
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (!hasOfflineBank) {
+        setQuestions(FALLBACK_QUESTIONS);
+        setBankSource('fallback');
+        setUsingFallback(true);
+        setFetchError('Offline snapshot unavailable.');
+      }
+      setLoading(false);
+      return;
+    }
+
+    // 3. Online background refresh from Supabase (updates IndexedDB cache for future offline use)
     try {
       const { data, error } = await supabase
         .from('questions')
-        .select('Title, Topic, Difficulty, Question, Solution');
+        .select('Title, Topic, Difficulty, Question, Solution')
+        .range(0, 2999);
 
-      if (error || !data || data.length === 0) {
+      if (!error && data && data.length > 0) {
+        const liveQuestions = data as Question[];
+        setQuestions(liveQuestions);
+        setBankSource('cloud');
+        setUsingFallback(false);
+        void saveQuestionsToCache(liveQuestions);
+      } else if (!hasOfflineBank) {
         setQuestions(FALLBACK_QUESTIONS);
+        setBankSource('fallback');
         setUsingFallback(true);
         setFetchError(
           error
             ? error.message
             : 'No rows returned from Supabase questions table.'
         );
-      } else {
-        setQuestions(data as Question[]);
       }
     } catch (err) {
-      setQuestions(FALLBACK_QUESTIONS);
-      setUsingFallback(true);
-      setFetchError(err instanceof Error ? err.message : 'Unable to reach Supabase.');
+      if (!hasOfflineBank) {
+        setQuestions(FALLBACK_QUESTIONS);
+        setBankSource('fallback');
+        setUsingFallback(true);
+        setFetchError(err instanceof Error ? err.message : 'Unable to reach Supabase.');
+      }
     }
 
-    // Load user progress
-    if (!user) {
-      setProgress(readLocalJSON<QuestionProgressMap>(LOCAL_PROGRESS_KEY, {}));
-    } else {
+    // 4. Refresh cloud user progress when signed in (preserving any queued offline changes)
+    if (user) {
       try {
         const { data: progRows, error: progErr } = await supabase
           .from('question_progress')
@@ -273,12 +318,23 @@ export function QuestionBankPage() {
               };
             }
           }
+          // Overlay any locally queued mutations that haven't synced yet
+          const queued = readSyncQueue().filter(
+            (m) => m.type === 'question_progress' && m.user_id === user.id
+          );
+          for (const q of queued) {
+            if (q.type !== 'question_progress') continue;
+            if (!q.is_solved && !q.is_revisit) {
+              delete map[q.question_title];
+            } else {
+              map[q.question_title] = { solved: q.is_solved, revisit: q.is_revisit };
+            }
+          }
           setProgress(map);
-        } else {
-          setProgress(readLocalJSON<QuestionProgressMap>(LOCAL_PROGRESS_KEY, {}));
+          writeLocalJSON(progKey, map);
         }
       } catch {
-        setProgress(readLocalJSON<QuestionProgressMap>(LOCAL_PROGRESS_KEY, {}));
+        // Keep localProgress already loaded above
       }
     }
 
@@ -479,24 +535,51 @@ export function QuestionBankPage() {
     }
 
     setProgress(nextMap);
+    // Always persist locally first so offline reloads keep every change
+    writeLocalJSON(getLocalProgressKey(user?.id ?? null), nextMap);
 
     if (!user) {
-      writeLocalJSON(LOCAL_PROGRESS_KEY, nextMap);
       return;
     }
 
-    const { error } = await supabase.from('question_progress').upsert(
-      {
+    const queueProgress = () => {
+      enqueueSyncMutation({
+        type: 'question_progress',
         user_id: user.id,
         question_title: title,
         is_solved: nextEntry.solved,
         is_revisit: nextEntry.revisit,
-      },
-      { onConflict: 'user_id, question_title' }
-    );
+        queuedAt: Date.now(),
+      });
+    };
 
-    if (error) {
-      showNotice(`Cloud sync error: ${error.message}`);
+    if (!isOnline) {
+      queueProgress();
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from('question_progress').upsert(
+        {
+          user_id: user.id,
+          question_title: title,
+          is_solved: nextEntry.solved,
+          is_revisit: nextEntry.revisit,
+        },
+        { onConflict: 'user_id, question_title' }
+      );
+
+      if (error) {
+        queueProgress();
+        showNotice(
+          isOfflineOrNetworkError(error)
+            ? 'Saved locally — will sync when back online.'
+            : `Queued locally (sync retry): ${error.message}`
+        );
+      }
+    } catch {
+      queueProgress();
+      showNotice('Saved locally — will sync when back online.');
     }
   };
 
@@ -564,6 +647,11 @@ export function QuestionBankPage() {
     const text = aiInput.trim();
     if (!text) return;
 
+    if (!isOnline) {
+      showNotice('AI Tutor requires an internet connection.');
+      return;
+    }
+
     if (!geminiKey) {
       openApiKeyModal();
       return;
@@ -619,6 +707,10 @@ User: ${text}`;
   };
 
   const handleAutoFixFormat = async () => {
+    if (!isOnline) {
+      setSaveSourceError('AI Auto-Fix requires an internet connection.');
+      return;
+    }
     if (!geminiKey) {
       openApiKeyModal();
       return;
@@ -668,7 +760,7 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
   };
 
   const handleSaveSource = async () => {
-    if (!activeQuestion || !user || usingFallback || savingSource) return;
+    if (!activeQuestion || !user || usingFallback || savingSource || !isOnline) return;
 
     setSavingSource(true);
     setSaveSourceStatus('idle');
@@ -689,9 +781,11 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
         Solution: rawSolution,
       };
       setActiveQuestion(updatedQ);
-      setQuestions((prev) =>
-        prev.map((q) => (q.Title === updatedQ.Title ? updatedQ : q))
-      );
+      setQuestions((prev) => {
+        const nextList = prev.map((q) => (q.Title === updatedQ.Title ? updatedQ : q));
+        void saveQuestionsToCache(nextList);
+        return nextList;
+      });
       setSaveSourceStatus('saved');
       window.setTimeout(() => setSaveSourceStatus('idle'), 2500);
     }
@@ -739,15 +833,27 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
   const displayedQuestionText = editorOpen ? rawQuestion : activeQuestion?.Question ?? '';
   const displayedSolutionText = editorOpen ? rawSolution : activeQuestion?.Solution ?? '';
 
+  const bankBadge = !isOnline
+    ? pendingSyncCount > 0
+      ? `Offline · ${pendingSyncCount} Queued`
+      : `Offline Bank (${questions.length.toLocaleString()})`
+    : user
+      ? bankSource === 'cloud'
+        ? 'Cloud Sync Active'
+        : 'Offline Cache · Syncing'
+      : isGuest
+        ? 'Local Offline Mode'
+        : 'Offline Bank';
+
   return (
     <div>
       <PageHeader
         title="QUESTION"
         accentWord="BANK"
         accentColor="text-violet-400"
-        subtitle="Curated quant interview problems with KaTeX rendering, mastery tracking, and Gemini AI Tutor"
-        badge={user ? 'Cloud Sync Active' : isGuest ? 'Local Guest Mode' : 'Offline Bank'}
-        badgeTone={user ? 'emerald' : 'amber'}
+        subtitle="Curated quant interview problems with KaTeX rendering, offline-first mastery tracking, and Gemini AI Tutor"
+        badge={bankBadge}
+        badgeTone={isOnline && user ? 'emerald' : 'amber'}
         backTo="/"
         backLabel="Quant Desk"
         actions={
@@ -1480,14 +1586,19 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                           void handleSendAI();
                         }
                       }}
-                      placeholder="Ask about a step, boundary condition, or intuition..."
-                      className="flex-1 rounded-lg bg-[#0c121e] border border-slate-700/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                      disabled={!isOnline}
+                      placeholder={
+                        isOnline
+                          ? 'Ask about a step, boundary condition, or intuition...'
+                          : 'AI Tutor requires an internet connection (questions & solutions work offline)'
+                      }
+                      className="flex-1 rounded-lg bg-[#0c121e] border border-slate-700/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 disabled:opacity-60 disabled:cursor-not-allowed"
                     />
                     <Button
                       type="button"
                       variant="primary"
                       onClick={() => void handleSendAI()}
-                      disabled={aiLoading || !aiInput.trim()}
+                      disabled={!isOnline || aiLoading || !aiInput.trim()}
                     >
                       <Send className="w-4 h-4" />
                     </Button>
@@ -1595,7 +1706,7 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                       type="button"
                       variant={saveSourceStatus === 'saved' ? 'emerald' : 'primary'}
                       onClick={() => void handleSaveSource()}
-                      disabled={!user || usingFallback || savingSource}
+                      disabled={!user || usingFallback || savingSource || !isOnline}
                       className={cn(
                         'w-full uppercase tracking-wider',
                         saveSourceStatus !== 'saved' &&

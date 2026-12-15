@@ -14,10 +14,15 @@ import {
   X,
   Terminal,
   Cloud,
+  CloudOff,
+  Download,
   HardDrive,
+  RefreshCw,
   Search,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOffline } from '@/contexts/OfflineContext';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { CommandPalette } from '@/components/layout/CommandPalette';
 import { cn } from '@/lib/cn';
@@ -54,8 +59,21 @@ function getRouteLabel(pathname: string): string {
 
 export function TerminalShell({ children }: { children: React.ReactNode }) {
   const { user, mode, isGuest, authModalOpen, setAuthModalOpen, signOut } = useAuth();
+  const {
+    isOnline,
+    offlineReady,
+    needRefresh,
+    applyUpdate,
+    canInstall,
+    isInstalled,
+    promptInstall,
+    pendingSyncCount,
+    isSyncing,
+    syncNow,
+  } = useOffline();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -163,7 +181,17 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
             <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">
               Data Sync
             </span>
-            {user ? (
+            {!isOnline ? (
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-amber-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                OFFLINE
+              </span>
+            ) : isSyncing ? (
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-sky-400">
+                <RefreshCw className="w-2.5 h-2.5 animate-spin" />
+                SYNCING
+              </span>
+            ) : user ? (
               <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold text-emerald-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 CLOUD
@@ -176,7 +204,16 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-300 truncate">
-            {user ? (
+            {!isOnline ? (
+              <>
+                <CloudOff className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span className="truncate font-mono text-[11px]">
+                  {pendingSyncCount > 0
+                    ? `${pendingSyncCount} change${pendingSyncCount === 1 ? '' : 's'} queued`
+                    : user?.email || 'Offline Local Mode'}
+                </span>
+              </>
+            ) : user ? (
               <>
                 <Cloud className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span className="truncate font-mono text-[11px]">{user.email}</span>
@@ -184,11 +221,55 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <HardDrive className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span className="truncate font-mono text-[11px]">Guest Practice Mode</span>
+                <span className="truncate font-mono text-[11px]">Local Offline Mode</span>
               </>
             )}
           </div>
+          {pendingSyncCount > 0 && isOnline && user && (
+            <button
+              type="button"
+              onClick={() => void syncNow()}
+              disabled={isSyncing}
+              className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 px-2 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-sky-300 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={cn('w-3 h-3', isSyncing && 'animate-spin')} />
+              Sync {pendingSyncCount} Pending
+            </button>
+          )}
         </div>
+
+        {needRefresh && (
+          <button
+            type="button"
+            onClick={() => void applyUpdate()}
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-3 py-2 text-xs font-semibold text-emerald-300 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Update Offline App
+          </button>
+        )}
+
+        {!isInstalled && (
+          canInstall ? (
+            <button
+              type="button"
+              onClick={() => void promptInstall()}
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 px-3 py-2 text-xs font-semibold text-emerald-300 transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Install Offline App
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setInstallHelpOpen(true)}
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 hover:text-slate-100 transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-sky-400" />
+              Install for Offline
+            </button>
+          )
+        )}
 
         {user ? (
           <button
@@ -262,7 +343,17 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
                 ⌘K
               </kbd>
             </button>
-            {isGuest && (
+            {canInstall && (
+              <button
+                type="button"
+                onClick={() => void promptInstall()}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500/25 transition-colors cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                Install App
+              </button>
+            )}
+            {isGuest && isOnline && (
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
@@ -271,9 +362,27 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
                 Guest Mode · Sign In
               </button>
             )}
-            <div className="hidden md:flex items-center gap-2 font-mono text-[11px] text-slate-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>DESK ONLINE</span>
+            <div className="hidden md:flex items-center gap-2 font-mono text-[11px] text-slate-400">
+              {!isOnline ? (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  <span className="text-amber-300">
+                    {pendingSyncCount > 0 ? `OFFLINE · ${pendingSyncCount} QUEUED` : 'OFFLINE MODE'}
+                  </span>
+                </>
+              ) : isSyncing ? (
+                <>
+                  <RefreshCw className="w-3 h-3 text-sky-400 animate-spin" />
+                  <span className="text-sky-300">SYNCING</span>
+                </>
+              ) : (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span className="text-slate-400">
+                    {offlineReady ? 'OFFLINE READY' : 'DESK ONLINE'}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </header>
@@ -288,6 +397,71 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
       {/* Blocking auth modal if unauthenticated, or optional modal when user clicks Sign In */}
       {(mode === 'unauthenticated' || authModalOpen) && (
         <AuthModal blocking={mode === 'unauthenticated'} />
+      )}
+
+      {/* Offline Install Guide Modal (for Safari / browsers without beforeinstallprompt) */}
+      {installHelpOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#06090f]/80 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install QuantQuest Offline App"
+        >
+          <div className="relative w-full max-w-md rounded-2xl bg-[#0c121e] border border-slate-800 shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden">
+            <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-sky-400 to-violet-500" />
+            <button
+              type="button"
+              onClick={() => setInstallHelpOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-slate-800/80 transition-colors cursor-pointer"
+              aria-label="Close install guide"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="p-6 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <Download className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-100">Install QuantQuest Offline</h3>
+                  <p className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">
+                    100% Local PWA · 1,769 Questions Cached
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-xs text-slate-300">
+                <div className="rounded-lg bg-[#070b13] border border-slate-800/80 p-3">
+                  <div className="font-semibold text-slate-100 mb-1">macOS Safari</div>
+                  <p className="text-slate-400">
+                    In the top menu bar click <strong className="text-slate-200">File → Add to Dock…</strong> to install QuantQuest as a standalone Mac app.
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#070b13] border border-slate-800/80 p-3">
+                  <div className="font-semibold text-slate-100 mb-1">Chrome / Edge / Brave</div>
+                  <p className="text-slate-400">
+                    Click the <strong className="text-slate-200">Install</strong> icon in the address bar (or menu → <strong className="text-slate-200">Cast, save, and share → Install page as app</strong>).
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#070b13] border border-slate-800/80 p-3">
+                  <div className="font-semibold text-slate-100 mb-1">iPhone / iPad Safari</div>
+                  <p className="text-slate-400">
+                    Tap <strong className="text-slate-200">Share → Add to Home Screen</strong>.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-3 py-2 text-[11px] text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span>
+                  {offlineReady
+                    ? 'Service worker active — all modules, fonts, and 1,769 questions are precached for offline use.'
+                    : 'Caching assets for offline use — works without internet once loaded.'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

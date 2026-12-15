@@ -1,7 +1,10 @@
 import { supabase } from './supabase';
+import {
+  enqueueSyncMutation,
+  getLocalScoresKey,
+  readSyncQueue,
+} from './offlineSync';
 import type { GameScore } from '@/types';
-
-const LOCAL_SCORES_PREFIX = 'qq_scores_v2_';
 
 export function readLocalJSON<T>(key: string, fallback: T): T {
   try {
@@ -30,23 +33,51 @@ export async function fetchGameScores(
   gameType: string,
   userId: string | null
 ): Promise<GameScore[]> {
-  if (!userId) {
-    return readLocalJSON<GameScore[]>(`${LOCAL_SCORES_PREFIX}${gameType}`, []);
+  const localKey = getLocalScoresKey(gameType, userId);
+  const localScores = readLocalJSON<GameScore[]>(localKey, []);
+
+  if (!userId || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    return localScores;
   }
 
-  const { data, error } = await supabase
-    .from('game_scores')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('game_type', gameType)
-    .order('played_at', { ascending: true });
+  try {
+    const { data, error } = await supabase
+      .from('game_scores')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('game_type', gameType)
+      .order('played_at', { ascending: true });
 
-  if (error) {
-    console.error(`Failed to load ${gameType} scores:`, error);
-    return readLocalJSON<GameScore[]>(`${LOCAL_SCORES_PREFIX}${gameType}`, []);
+    if (error || !data) {
+      return localScores;
+    }
+
+    const remote = data as GameScore[];
+    // Merge any queued local-only scores that haven't flushed yet
+    const queued = readSyncQueue().filter(
+      (m) => m.type === 'game_score' && m.user_id === userId && m.game_type === gameType
+    );
+    const seen = new Set(remote.map((s) => `${s.played_at}|${s.score}|${s.speed}`));
+    const merged: GameScore[] = [...remote];
+    for (const q of queued) {
+      if (q.type !== 'game_score') continue;
+      const sig = `${q.played_at}|${q.score}|${q.speed}`;
+      if (!seen.has(sig)) {
+        merged.push({
+          game_type: q.game_type,
+          score: q.score,
+          speed: q.speed,
+          played_at: q.played_at,
+        });
+      }
+    }
+
+    merged.sort((a, b) => a.played_at.localeCompare(b.played_at));
+    writeLocalJSON(localKey, merged.slice(-100));
+    return merged;
+  } catch {
+    return localScores;
   }
-
-  return (data ?? []) as GameScore[];
 }
 
 export async function saveGameScore(
@@ -62,32 +93,55 @@ export async function saveGameScore(
     played_at: new Date().toISOString(),
   };
 
+  // Always save locally first for instant offline persistence
+  const localKey = getLocalScoresKey(gameType, userId);
+  const existing = readLocalJSON<GameScore[]>(localKey, []);
+  const updated = [...existing, entry].slice(-100);
+  writeLocalJSON(localKey, updated);
+
   if (!userId) {
-    const key = `${LOCAL_SCORES_PREFIX}${gameType}`;
-    const existing = readLocalJSON<GameScore[]>(key, []);
-    const updated = [...existing, entry].slice(-100);
-    writeLocalJSON(key, updated);
     return entry;
   }
 
-  const { error } = await supabase.from('game_scores').insert({
-    user_id: userId,
-    game_type: gameType,
-    score,
-    speed,
-    played_at: entry.played_at,
-  });
+  const queueFallback = () => {
+    enqueueSyncMutation({
+      type: 'game_score',
+      user_id: userId,
+      game_type: gameType,
+      score,
+      speed,
+      played_at: entry.played_at,
+      queuedAt: Date.now(),
+    });
+  };
 
-  if (error) {
-    console.error(`Failed to save ${gameType} score:`, error);
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    queueFallback();
+    return entry;
+  }
+
+  try {
+    const { error } = await supabase.from('game_scores').insert({
+      user_id: userId,
+      game_type: gameType,
+      score,
+      speed,
+      played_at: entry.played_at,
+    });
+
+    if (error) {
+      queueFallback();
+    }
+  } catch {
+    queueFallback();
   }
 
   return entry;
 }
 
-export function clearLocalGameScores(gameType: string): void {
+export function clearLocalGameScores(gameType: string, userId: string | null = null): void {
   try {
-    localStorage.removeItem(`${LOCAL_SCORES_PREFIX}${gameType}`);
+    localStorage.removeItem(getLocalScoresKey(gameType, userId));
   } catch {
     // ignore
   }

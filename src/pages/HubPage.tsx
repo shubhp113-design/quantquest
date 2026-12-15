@@ -15,11 +15,16 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOffline } from '@/contexts/OfflineContext';
 import { getTodayDateString, readLocalJSON, writeLocalJSON } from '@/lib/storage';
+import {
+  enqueueSyncMutation,
+  getLocalActivityKey,
+  getLocalProgressKey,
+  readSyncQueue,
+} from '@/lib/offlineSync';
 import { Panel, MetricTile, Badge, Button, PageHeader } from '@/components/ui/Primitives';
 import { cn } from '@/lib/cn';
-
-const LOCAL_ACTIVITY_KEY = 'qq_activity_log_v2';
 
 const MODULES = [
   {
@@ -27,13 +32,13 @@ const MODULES = [
     code: 'QBK-01',
     title: 'Question Bank',
     description:
-      'Probability, calculus, expected value & quant brainteasers with KaTeX rendering, cloud mastery tracking, and Gemini AI Tutor.',
+      '1,769 probability, calculus, expected value & quant brainteasers cached offline with KaTeX rendering, mastery tracking, and Gemini AI Tutor.',
     icon: BookOpen,
     accent: 'violet' as const,
     iconBg: 'bg-violet-500/15 border-violet-500/30 text-violet-400',
     hoverBorder: 'hover:border-violet-500/50',
     cta: 'Open Bank',
-    stat: 'Cloud + AI',
+    stat: '1,769 Offline',
   },
   {
     to: '/tracks',
@@ -106,6 +111,7 @@ const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SE
 
 export function HubPage() {
   const { user, isGuest } = useAuth();
+  const { isOnline, pendingSyncCount } = useOffline();
   const [activityMap, setActivityMap] = useState<Record<string, boolean>>({});
   const [viewDate, setViewDate] = useState(() => new Date());
   const [checkingIn, setCheckingIn] = useState(false);
@@ -118,44 +124,74 @@ export function HubPage() {
     let active = true;
 
     async function loadHubData() {
-      if (!user) {
-        const localAct = readLocalJSON<Record<string, boolean>>(LOCAL_ACTIVITY_KEY, {});
-        const localProg = readLocalJSON<Record<string, { solved?: boolean }>>('qq_question_progress_v2', {});
-        if (!active) return;
-        setActivityMap(localAct);
-        setSolvedCount(Object.values(localProg).filter((p) => p.solved).length);
-        return;
-      }
+      const actKey = getLocalActivityKey(user?.id ?? null);
+      const progKey = getLocalProgressKey(user?.id ?? null);
 
-      const [logsRes, progRes] = await Promise.all([
-        supabase.from('activity_logs').select('checkin_date').eq('user_id', user.id),
-        supabase
-          .from('question_progress')
-          .select('is_solved')
-          .eq('user_id', user.id)
-          .eq('is_solved', true),
-      ]);
-
+      // Instant local-first load (works 100% offline)
+      const localAct = readLocalJSON<Record<string, boolean>>(actKey, {});
+      const localProg = readLocalJSON<Record<string, { solved?: boolean }>>(progKey, {});
       if (!active) return;
+      setActivityMap(localAct);
+      setSolvedCount(Object.values(localProg).filter((p) => p.solved).length);
 
-      if (!logsRes.error && logsRes.data) {
-        const map: Record<string, boolean> = {};
-        for (const row of logsRes.data) {
-          if (row.checkin_date) map[row.checkin_date] = true;
+      if (!user || !isOnline) return;
+
+      try {
+        const [logsRes, progRes] = await Promise.all([
+          supabase.from('activity_logs').select('checkin_date').eq('user_id', user.id),
+          supabase
+            .from('question_progress')
+            .select('question_title, is_solved, is_revisit')
+            .eq('user_id', user.id),
+        ]);
+
+        if (!active) return;
+
+        const queued = readSyncQueue().filter((m) => m.user_id === user.id);
+
+        if (!logsRes.error && logsRes.data) {
+          const map: Record<string, boolean> = {};
+          for (const row of logsRes.data) {
+            if (row.checkin_date) map[row.checkin_date] = true;
+          }
+          for (const q of queued) {
+            if (q.type === 'activity_log') map[q.checkin_date] = true;
+          }
+          setActivityMap(map);
+          writeLocalJSON(actKey, map);
         }
-        setActivityMap(map);
-      }
 
-      if (!progRes.error && progRes.data) {
-        setSolvedCount(progRes.data.length);
+        if (!progRes.error && progRes.data) {
+          const mergedProg: Record<string, { solved: boolean; revisit: boolean }> = {};
+          for (const row of progRes.data) {
+            if (row.question_title) {
+              mergedProg[row.question_title] = {
+                solved: Boolean(row.is_solved),
+                revisit: Boolean(row.is_revisit),
+              };
+            }
+          }
+          for (const q of queued) {
+            if (q.type === 'question_progress') {
+              mergedProg[q.question_title] = {
+                solved: q.is_solved,
+                revisit: q.is_revisit,
+              };
+            }
+          }
+          setSolvedCount(Object.values(mergedProg).filter((p) => p.solved).length);
+          writeLocalJSON(progKey, mergedProg);
+        }
+      } catch {
+        // Stay on local cached metrics when offline
       }
     }
 
-    loadHubData();
+    void loadHubData();
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, isOnline]);
 
   const { streak, totalDays } = useMemo(() => {
     const keys = Object.keys(activityMap).filter((k) => activityMap[k]);
@@ -180,26 +216,41 @@ export function HubPage() {
     setSyncError(null);
     setCheckingIn(true);
 
+    const actKey = getLocalActivityKey(user?.id ?? null);
     const next = { ...activityMap, [todayStr]: true };
     setActivityMap(next);
+    writeLocalJSON(actKey, next);
 
     if (!user) {
-      writeLocalJSON(LOCAL_ACTIVITY_KEY, next);
       setCheckingIn(false);
       return;
     }
 
-    const { error } = await supabase
-      .from('activity_logs')
-      .insert({ user_id: user.id, checkin_date: todayStr });
-
-    if (error) {
-      setSyncError(error.message);
-      setActivityMap((prev) => {
-        const copy = { ...prev };
-        delete copy[todayStr];
-        return copy;
+    const queueCheckIn = () => {
+      enqueueSyncMutation({
+        type: 'activity_log',
+        user_id: user.id,
+        checkin_date: todayStr,
+        queuedAt: Date.now(),
       });
+    };
+
+    if (!isOnline) {
+      queueCheckIn();
+      setCheckingIn(false);
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('activity_logs')
+        .insert({ user_id: user.id, checkin_date: todayStr });
+
+      if (error && error.code !== '23505') {
+        queueCheckIn();
+      }
+    } catch {
+      queueCheckIn();
     }
     setCheckingIn(false);
   }
@@ -210,14 +261,24 @@ export function HubPage() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const checkedInToday = Boolean(activityMap[todayStr]);
 
+  const hubBadge = !isOnline
+    ? pendingSyncCount > 0
+      ? `Offline · ${pendingSyncCount} Queued`
+      : 'Offline Ready'
+    : user
+      ? 'Cloud Sync Active'
+      : isGuest
+        ? 'Local Offline Mode'
+        : 'Terminal';
+
   return (
     <div>
       <PageHeader
         title="QUANT"
         accentWord="DESK"
         subtitle="Institutional quantitative trading & interview preparation terminal"
-        badge={user ? 'Cloud Sync Active' : isGuest ? 'Local Guest Mode' : 'Terminal'}
-        badgeTone={user ? 'emerald' : 'amber'}
+        badge={hubBadge}
+        badgeTone={isOnline && user ? 'emerald' : 'amber'}
       />
 
       {/* KPI Strip */}
