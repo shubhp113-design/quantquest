@@ -99,11 +99,13 @@ export function createDefaultProfile(startingLevel = 1.0): AdaptiveProfileState 
     flipKeypad: false,
     history: [],
     lastActiveAt: null,
+    updatedAt: 0,
   };
 }
 
-export function loadAdaptiveProfile(): AdaptiveProfileState {
-  const saved = readLocalJSON<AdaptiveProfileState | null>(ADAPTIVE_STORAGE_KEY, null);
+export function normalizeAdaptiveProfile(
+  saved: Partial<AdaptiveProfileState> | null | undefined
+): AdaptiveProfileState {
   if (!saved || !saved.skills) {
     return createDefaultProfile(1.0);
   }
@@ -157,11 +159,20 @@ export function loadAdaptiveProfile(): AdaptiveProfileState {
     flipKeypad: Boolean(saved.flipKeypad),
     history: Array.isArray(saved.history) ? saved.history.slice(-80) : [],
     lastActiveAt: saved.lastActiveAt ?? null,
+    updatedAt: Number(saved.updatedAt) || (lastActive > 0 ? lastActive : 0),
   };
 }
 
-export function saveAdaptiveProfile(profile: AdaptiveProfileState): void {
-  writeLocalJSON(ADAPTIVE_STORAGE_KEY, profile);
+export function loadAdaptiveProfile(storageKey = ADAPTIVE_STORAGE_KEY): AdaptiveProfileState {
+  const saved = readLocalJSON<AdaptiveProfileState | null>(storageKey, null);
+  return normalizeAdaptiveProfile(saved);
+}
+
+export function saveAdaptiveProfile(
+  profile: AdaptiveProfileState,
+  storageKey = ADAPTIVE_STORAGE_KEY
+): void {
+  writeLocalJSON(storageKey, profile);
 }
 
 /** Active skills are unlocked AND enabled; always falls back to 'add' */
@@ -843,9 +854,8 @@ export function applyRoundOutcome(
   const nextProfile: AdaptiveProfileState = {
     ...tempProfile,
     history: [...profile.history, historyPoint].slice(-80),
+    updatedAt: Date.now(),
   };
-
-  saveAdaptiveProfile(nextProfile);
 
   return {
     nextProfile,
@@ -926,7 +936,7 @@ export function calibrateProfileLevel(
     ...profile,
     skills: nextSkills,
     speedPreset: preset ?? profile.speedPreset,
+    updatedAt: Date.now(),
   };
-  saveAdaptiveProfile(updated);
   return updated;
 }

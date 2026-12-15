@@ -168,6 +168,7 @@ export interface AdaptiveProfileState {
   flipKeypad: boolean;
   history: LevelHistoryPoint[];
   lastActiveAt: string | null;
+  updatedAt?: number;
 }
 
 export const ALL_SKILLS: SkillId[] = ['add', 'sub', 'mul', 'div', 'advanced'];

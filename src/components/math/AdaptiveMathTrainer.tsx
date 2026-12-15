@@ -45,9 +45,14 @@ import {
   getActiveSkills,
   getComboTier,
   getTopWeaknessTags,
-  loadAdaptiveProfile,
-  saveAdaptiveProfile,
 } from '@/lib/adaptiveMath/engine';
+import {
+  loadLocalAdaptiveProfile,
+  persistAdaptiveProfile,
+  syncAdaptiveProfileWithCloud,
+} from '@/lib/adaptiveMath/sync';
+import { useAuth } from '@/contexts/AuthContext';
+import { useOffline } from '@/contexts/OfflineContext';
 import {
   ALL_SKILLS,
   SKILL_META,
@@ -154,18 +159,27 @@ function PercentileDial({
 }
 
 export function AdaptiveMathTrainer() {
-  const [profile, setProfile] = useState<AdaptiveProfileState>(loadAdaptiveProfile);
+  const { user } = useAuth();
+  const { isOnline } = useOffline();
+  const userId = user?.id ?? null;
+
+  const [profile, setProfile] = useState<AdaptiveProfileState>(() =>
+    loadLocalAdaptiveProfile(userId)
+  );
+  const [cloudStatus, setCloudStatus] = useState<'local' | 'syncing' | 'synced' | 'queued'>(() =>
+    userId ? (isOnline ? 'synced' : 'queued') : 'local'
+  );
   const [view, setView] = useState<TrainerView>('dashboard');
   const [showCalibrate, setShowCalibrate] = useState(false);
   const [calibrateLevel, setCalibrateLevel] = useState<number>(() =>
-    Math.max(1, Math.floor(computeOverallSkillLevel(loadAdaptiveProfile())))
+    Math.max(1, Math.floor(computeOverallSkillLevel(loadLocalAdaptiveProfile(userId))))
   );
   const [statWindow, setStatWindow] = useState<StatWindow>('all');
   const [chartScope, setChartScope] = useState<'session' | 'all'>('all');
 
   // 35-problem lookahead queue (mirrors live MathTrainer.ai queue)
   const [lookaheadQueue, setLookaheadQueue] = useState<AdaptiveProblem[]>(() =>
-    buildLookaheadQueue(loadAdaptiveProfile(), LOOKAHEAD_QUEUE_SIZE)
+    buildLookaheadQueue(loadLocalAdaptiveProfile(userId), LOOKAHEAD_QUEUE_SIZE)
   );
 
   // Active round state
@@ -189,12 +203,70 @@ export function AdaptiveMathTrainer() {
   const activeQueueRef = useRef<AdaptiveProblem[]>([]);
   const currentIndexRef = useRef<number>(0);
   const profileRef = useRef<AdaptiveProfileState>(profile);
+  const viewRef = useRef<TrainerView>(view);
   const finishedRoundRef = useRef<boolean>(false);
   const lockedCorrectRef = useRef<boolean>(false);
 
   useEffect(() => {
     profileRef.current = profile;
   }, [profile]);
+
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+
+  const commitProfile = useCallback(
+    (next: AdaptiveProfileState) => {
+      const stamped: AdaptiveProfileState = {
+        ...next,
+        updatedAt: Date.now(),
+      };
+      setProfile(stamped);
+      if (userId) {
+        setCloudStatus(isOnline ? 'syncing' : 'queued');
+      } else {
+        setCloudStatus('local');
+      }
+      void persistAdaptiveProfile(stamped, userId).then((res) => {
+        setCloudStatus(res);
+      });
+    },
+    [userId, isOnline]
+  );
+
+  // Reload user-scoped profile & sync with Supabase on auth/online changes
+  useEffect(() => {
+    let active = true;
+    const local = loadLocalAdaptiveProfile(userId);
+    if (viewRef.current !== 'playing') {
+      setProfile(local);
+      setLookaheadQueue(buildLookaheadQueue(local, LOOKAHEAD_QUEUE_SIZE));
+    }
+
+    if (!userId) {
+      setCloudStatus('local');
+      return;
+    }
+
+    if (!isOnline) {
+      setCloudStatus('queued');
+      return;
+    }
+
+    setCloudStatus('syncing');
+    void syncAdaptiveProfileWithCloud(userId, local).then(({ profile: synced, source }) => {
+      if (!active) return;
+      if (source === 'cloud' && viewRef.current !== 'playing') {
+        setProfile(synced);
+        setLookaheadQueue(buildLookaheadQueue(synced, LOOKAHEAD_QUEUE_SIZE));
+      }
+      setCloudStatus('synced');
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [userId, isOnline]);
 
   const stopQuestionTimer = useCallback(() => {
     if (rafRef.current !== null) {
@@ -226,13 +298,13 @@ export function AdaptiveMathTrainer() {
       clearTransitionTimer();
 
       const { nextProfile, summary } = applyRoundOutcome(profileRef.current, finalAttempts);
-      setProfile(nextProfile);
+      commitProfile(nextProfile);
       setLastSummary(summary);
       setExpandedAttemptIdx(null);
       setLookaheadQueue(buildLookaheadQueue(nextProfile, LOOKAHEAD_QUEUE_SIZE));
       setView('summary');
     },
-    [clearTransitionTimer, stopQuestionTimer]
+    [clearTransitionTimer, commitProfile, stopQuestionTimer]
   );
 
   const beginQuestionClock = useCallback(
@@ -408,8 +480,7 @@ export function AdaptiveMathTrainer() {
           [skill]: { ...sk, unlocked: true, enabled: true },
         },
       };
-      saveAdaptiveProfile(updated);
-      setProfile(updated);
+      commitProfile(updated);
       setLookaheadQueue(buildLookaheadQueue(updated, LOOKAHEAD_QUEUE_SIZE));
       return;
     }
@@ -424,20 +495,18 @@ export function AdaptiveMathTrainer() {
         [skill]: { ...sk, enabled: !sk.enabled },
       },
     };
-    saveAdaptiveProfile(updated);
-    setProfile(updated);
+    commitProfile(updated);
     setLookaheadQueue(buildLookaheadQueue(updated, LOOKAHEAD_QUEUE_SIZE));
   };
 
   const updateSettings = (patch: Partial<Pick<AdaptiveProfileState, 'speedPreset' | 'touchKeypad' | 'flipKeypad' | 'dailyGoalSec'>>) => {
     const updated: AdaptiveProfileState = { ...profile, ...patch };
-    saveAdaptiveProfile(updated);
-    setProfile(updated);
+    commitProfile(updated);
   };
 
   const handleApplyCalibration = () => {
     const updated = calibrateProfileLevel(profile, calibrateLevel);
-    setProfile(updated);
+    commitProfile(updated);
     setLookaheadQueue(buildLookaheadQueue(updated, LOOKAHEAD_QUEUE_SIZE));
     setShowCalibrate(false);
   };
@@ -445,8 +514,7 @@ export function AdaptiveMathTrainer() {
   const handleResetProfile = () => {
     if (!window.confirm('Reset all Adaptive Trainer levels, weakness stats, and history?')) return;
     const fresh = createDefaultProfile(1.0);
-    saveAdaptiveProfile(fresh);
-    setProfile(fresh);
+    commitProfile(fresh);
     setLastSummary(null);
     setLookaheadQueue(buildLookaheadQueue(fresh, LOOKAHEAD_QUEUE_SIZE));
     setShowCalibrate(false);
@@ -1116,11 +1184,28 @@ export function AdaptiveMathTrainer() {
           <Panel accent="sky" className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Brain className="h-4 w-4 text-sky-400" />
                   <h2 className="text-sm font-bold tracking-wide text-slate-100">
                     Adaptive Progression Engine
                   </h2>
+                  <Badge
+                    tone={
+                      cloudStatus === 'synced'
+                        ? 'emerald'
+                        : cloudStatus === 'syncing'
+                          ? 'sky'
+                          : 'amber'
+                    }
+                  >
+                    {cloudStatus === 'synced'
+                      ? 'Cloud Synced'
+                      : cloudStatus === 'syncing'
+                        ? 'Syncing'
+                        : cloudStatus === 'queued'
+                          ? 'Queued Offline'
+                          : 'Local Storage'}
+                  </Badge>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
                   5-track MathTrainer.ai logic: frozen cognitive-load model (

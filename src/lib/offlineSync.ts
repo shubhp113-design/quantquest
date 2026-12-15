@@ -25,6 +25,12 @@ export type OfflineMutation =
       user_id: string;
       checkin_date: string;
       queuedAt: number;
+    }
+  | {
+      type: 'adaptive_math_profile';
+      user_id: string;
+      payload: Record<string, unknown>;
+      queuedAt: number;
     };
 
 type QueueListener = () => void;
@@ -59,6 +65,10 @@ export function getLocalScoresKey(gameType: string, userId: string | null): stri
   return userId ? `qq_scores_v2_${userId}_${gameType}` : `qq_scores_v2_${gameType}`;
 }
 
+export function getLocalAdaptiveKey(userId: string | null): string {
+  return userId ? `qq_adaptive_math_v2_${userId}` : 'qq_adaptive_math_v2';
+}
+
 export function readSyncQueue(): OfflineMutation[] {
   try {
     const raw = localStorage.getItem(SYNC_QUEUE_KEY);
@@ -85,6 +95,9 @@ function mutationKey(m: OfflineMutation): string {
   }
   if (m.type === 'activity_log') {
     return `al:${m.user_id}:${m.checkin_date}`;
+  }
+  if (m.type === 'adaptive_math_profile') {
+    return `amp:${m.user_id}`;
   }
   return `gs:${m.user_id}:${m.game_type}:${m.played_at}`;
 }
@@ -174,6 +187,15 @@ export async function flushSyncQueue(
           });
           // Duplicate check-in (23505) means it's already recorded in Supabase
           if (error && error.code !== '23505') {
+            failed.push(item);
+          } else {
+            synced++;
+          }
+        } else if (item.type === 'adaptive_math_profile') {
+          const { error } = await supabase.auth.updateUser({
+            data: { adaptive_math_v2: item.payload },
+          });
+          if (error) {
             failed.push(item);
           } else {
             synced++;
