@@ -32,6 +32,8 @@ function detectStandalone(): boolean {
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
     Boolean(nav.standalone)
   );
 }
@@ -101,17 +103,23 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
       setIsInstalled(true);
       setInstallPrompt(null);
     };
-    const mq = window.matchMedia('(display-mode: standalone)');
+    const mqStandalone = window.matchMedia('(display-mode: standalone)');
+    const mqWco = window.matchMedia('(display-mode: window-controls-overlay)');
+    const mqFullscreen = window.matchMedia('(display-mode: fullscreen)');
     const onDisplayChange = () => setIsInstalled(detectStandalone());
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
-    mq.addEventListener?.('change', onDisplayChange);
+    mqStandalone.addEventListener?.('change', onDisplayChange);
+    mqWco.addEventListener?.('change', onDisplayChange);
+    mqFullscreen.addEventListener?.('change', onDisplayChange);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
-      mq.removeEventListener?.('change', onDisplayChange);
+      mqStandalone.removeEventListener?.('change', onDisplayChange);
+      mqWco.removeEventListener?.('change', onDisplayChange);
+      mqFullscreen.removeEventListener?.('change', onDisplayChange);
     };
   }, []);
 

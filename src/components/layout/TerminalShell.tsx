@@ -100,11 +100,11 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#080d16] border-r border-slate-800/80">
-      <div className="h-14 px-4 flex items-center justify-between border-b border-slate-800/80">
+      <div className="h-12 px-4 flex items-center justify-between border-b border-slate-800/80 pwa-drag-region pwa-titlebar-pad-left">
         <NavLink
           to="/"
           onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 group"
+          className="flex items-center gap-2.5 group pwa-no-drag"
         >
           <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 group-hover:bg-sky-500/20 transition-colors">
             <Terminal className="w-4 h-4" />
@@ -316,12 +316,12 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        <header className="sticky top-0 z-30 h-14 bg-[#06090f]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-12 bg-[#06090f]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-8 flex items-center justify-between gap-4 pwa-drag-region pwa-titlebar-pad-right">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 pwa-no-drag"
               aria-label="Open navigation"
             >
               <Menu className="w-5 h-5" />
@@ -331,7 +331,7 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 pwa-no-drag">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}

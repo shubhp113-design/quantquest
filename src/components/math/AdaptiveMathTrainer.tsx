@@ -396,7 +396,7 @@ export function AdaptiveMathTrainer() {
       setAnswerInput((prev) => {
         const next = prev + action;
         if (next === String(problem.answer)) {
-          // Exact match! Lock input, compute elapsed time immediately, and run MathTrainer's 400ms transition
+          // Exact match! Lock input, compute elapsed time immediately, and snap to next question after a crisp 90ms flash
           lockedCorrectRef.current = true;
           stopQuestionTimer();
           const elapsedSec = (performance.now() - questionStartRef.current) / 1000;
@@ -411,7 +411,7 @@ export function AdaptiveMathTrainer() {
             clearTransitionTimer();
             transitionTimerRef.current = window.setTimeout(() => {
               finalizeRound(nextAttempts);
-            }, 320);
+            }, 100);
           } else {
             clearTransitionTimer();
             transitionTimerRef.current = window.setTimeout(() => {
@@ -422,7 +422,7 @@ export function AdaptiveMathTrainer() {
               setCorrectTransition(false);
               lockedCorrectRef.current = false;
               beginQuestionClock(activeQueueRef.current[nextIdx]);
-            }, 400);
+            }, 90);
           }
         }
         return next;
@@ -656,7 +656,7 @@ export function AdaptiveMathTrainer() {
         {/* Main Execution Canvas */}
         <div
           className={cn(
-            'relative overflow-hidden rounded-2xl border bg-[#0c121e] shadow-[0_20px_70px_rgba(0,0,0,0.6)] transition-colors duration-150',
+            'relative overflow-hidden rounded-2xl border bg-[#0c121e] shadow-[0_20px_70px_rgba(0,0,0,0.6)] transition-colors duration-75',
             correctTransition
               ? 'border-emerald-500/70 bg-emerald-950/30'
               : urgent
@@ -672,12 +672,7 @@ export function AdaptiveMathTrainer() {
             />
           </div>
 
-          <div
-            className={cn(
-              'px-6 py-10 sm:px-10 sm:py-14 flex flex-col items-center text-center transition-opacity duration-300',
-              correctTransition ? 'opacity-0' : 'opacity-100'
-            )}
-          >
+          <div className="px-6 py-10 sm:px-10 sm:py-14 flex flex-col items-center text-center">
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
               <Badge tone="neutral">{SKILL_META[activeProblem.skill].label}</Badge>
               {activeProblem.tags.slice(0, 3).map((tag) => (

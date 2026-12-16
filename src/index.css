@@ -130,3 +130,21 @@ input[type='number']::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* PWA Window Controls Overlay (WCO) seamless titlebar integration */
+.pwa-drag-region {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.pwa-no-drag {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+@media (display-mode: window-controls-overlay) {
+  .pwa-titlebar-pad-left {
+    padding-left: max(1rem, env(titlebar-area-x, 0px));
+  }
+  .pwa-titlebar-pad-right {
+    padding-right: max(1rem, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.75rem));
+  }
+}

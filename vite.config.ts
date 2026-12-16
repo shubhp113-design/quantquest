@@ -15,7 +15,7 @@ export default defineConfig({
       includeManifestIcons: false,
       manifest: {
         id: './',
-        name: 'QuantQuest | Quantitative Interview Terminal',
+        name: 'QuantQuest',
         short_name: 'QuantQuest',
         description:
           'Offline-first quantitative trading interview preparation terminal: 1,769-question bank, firm tracks, adaptive execution math, pattern lab, Zap-N cognitive suite, and market-making desk.',
