@@ -15,7 +15,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('Terminal ErrorBoundary caught:', error, info);
+    console.error('ErrorBoundary caught:', error, info);
   }
 
   render() {
@@ -23,11 +23,15 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       return (
         <div className="min-h-[60vh] flex items-center justify-center p-6">
           <Panel accent="rose" className="max-w-md w-full text-center">
-            <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto mb-4">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--tone-rose-soft)] border border-[var(--tone-rose-border)] text-[var(--tone-rose)] flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-bold text-slate-100 mb-1">Module Interrupted</h2>
-            <p className="text-xs font-mono text-slate-400 mb-5 break-words">{this.state.message}</p>
+            <h2 className="font-editorial text-xl font-medium text-[var(--text-primary)] mb-1.5">
+              Something paused
+            </h2>
+            <p className="text-xs font-mono text-[var(--text-secondary)] mb-5 break-words">
+              {this.state.message}
+            </p>
             <Button
               variant="secondary"
               onClick={() => {
@@ -36,7 +40,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
               }}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Return to Desk Overview
+              Return to Overview
             </Button>
           </Panel>
         </div>

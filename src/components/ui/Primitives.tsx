@@ -5,23 +5,26 @@ import { cn } from '@/lib/cn';
 
 /* --- Panel --- */
 interface PanelProps extends React.HTMLAttributes<HTMLDivElement> {
-  accent?: 'none' | 'sky' | 'emerald' | 'amber' | 'rose' | 'violet' | 'cyan';
+  accent?: 'none' | 'sky' | 'emerald' | 'amber' | 'rose' | 'violet' | 'cyan' | 'accent';
   padded?: boolean;
+  elevated?: boolean;
 }
 
 const ACCENT_TOP: Record<NonNullable<PanelProps['accent']>, string> = {
   none: '',
-  sky: 'border-t-2 border-t-sky-500/80',
-  emerald: 'border-t-2 border-t-emerald-500/80',
-  amber: 'border-t-2 border-t-amber-500/80',
-  rose: 'border-t-2 border-t-rose-500/80',
-  violet: 'border-t-2 border-t-violet-500/80',
-  cyan: 'border-t-2 border-t-cyan-500/80',
+  accent: 'border-t-2 border-t-[var(--accent)]',
+  sky: 'border-t-2 border-t-[var(--tone-sky)]',
+  emerald: 'border-t-2 border-t-[var(--tone-emerald)]',
+  amber: 'border-t-2 border-t-[var(--tone-amber)]',
+  rose: 'border-t-2 border-t-[var(--tone-rose)]',
+  violet: 'border-t-2 border-t-[var(--tone-violet)]',
+  cyan: 'border-t-2 border-t-[var(--tone-sky)]',
 };
 
 export function Panel({
   accent = 'none',
   padded = true,
+  elevated = false,
   className,
   children,
   ...props
@@ -29,7 +32,8 @@ export function Panel({
   return (
     <div
       className={cn(
-        'rounded-xl bg-[#0c121e] border border-slate-800/90 shadow-[0_8px_30px_rgba(0,0,0,0.35)]',
+        'rounded-2xl transition-colors',
+        elevated ? 'glass-elevated' : 'glass-surface',
         ACCENT_TOP[accent],
         padded && 'p-5 lg:p-6',
         className
@@ -43,24 +47,25 @@ export function Panel({
 
 /* --- Badge --- */
 interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  tone?: 'neutral' | 'sky' | 'emerald' | 'amber' | 'rose' | 'violet' | 'cyan';
+  tone?: 'neutral' | 'sky' | 'emerald' | 'amber' | 'rose' | 'violet' | 'cyan' | 'accent';
 }
 
 const BADGE_TONES: Record<NonNullable<BadgeProps['tone']>, string> = {
-  neutral: 'bg-slate-800/80 text-slate-300 border-slate-700/80',
-  sky: 'bg-sky-500/10 text-sky-400 border-sky-500/25',
-  emerald: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-  amber: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-  rose: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
-  violet: 'bg-violet-500/10 text-violet-400 border-violet-500/25',
-  cyan: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/25',
+  neutral: 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-subtle)]',
+  accent: 'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]',
+  sky: 'bg-[var(--tone-sky-soft)] text-[var(--tone-sky)] border-[var(--tone-sky-border)]',
+  emerald: 'bg-[var(--tone-emerald-soft)] text-[var(--tone-emerald)] border-[var(--tone-emerald-border)]',
+  amber: 'bg-[var(--tone-amber-soft)] text-[var(--tone-amber)] border-[var(--tone-amber-border)]',
+  rose: 'bg-[var(--tone-rose-soft)] text-[var(--tone-rose)] border-[var(--tone-rose-border)]',
+  violet: 'bg-[var(--tone-violet-soft)] text-[var(--tone-violet)] border-[var(--tone-violet-border)]',
+  cyan: 'bg-[var(--tone-sky-soft)] text-[var(--tone-sky)] border-[var(--tone-sky-border)]',
 };
 
 export function Badge({ tone = 'neutral', className, children, ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em]',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium leading-tight',
         BADGE_TONES[tone],
         className
       )}
@@ -79,19 +84,21 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const BTN_VARIANTS: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary:
-    'bg-sky-600 hover:bg-sky-500 text-white border border-sky-500/50 shadow-sm shadow-sky-950/50',
+    'bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] border border-[var(--accent-border)] shadow-sm',
   emerald:
-    'bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/50 shadow-sm shadow-emerald-950/50',
+    'bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/40 shadow-sm',
   secondary:
-    'bg-slate-800/90 hover:bg-slate-700/90 text-slate-200 border border-slate-700/90',
-  ghost: 'bg-transparent hover:bg-slate-800/60 text-slate-400 hover:text-slate-100 border border-transparent',
-  danger: 'bg-rose-600/90 hover:bg-rose-500 text-white border border-rose-500/50',
+    'glass-pill hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border-[var(--border-strong)]',
+  ghost:
+    'bg-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent',
+  danger:
+    'bg-rose-600 hover:bg-rose-500 text-white border border-rose-500/40 shadow-sm',
 };
 
 const BTN_SIZES: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg',
-  md: 'px-4 py-2 text-xs rounded-lg',
-  lg: 'px-5 py-3 text-sm rounded-xl',
+  sm: 'px-3 py-1.5 min-h-[34px] text-xs rounded-xl',
+  md: 'px-4 py-2 min-h-[40px] text-[13px] rounded-xl',
+  lg: 'px-5 py-2.5 min-h-[44px] text-sm rounded-xl',
 };
 
 export function Button({
@@ -104,7 +111,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-semibold tracking-wide transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98]',
+        'inline-flex items-center justify-center gap-2 font-medium transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98]',
         BTN_VARIANTS[variant],
         BTN_SIZES[size],
         className
@@ -121,17 +128,18 @@ interface MetricTileProps {
   label: string;
   value: React.ReactNode;
   sublabel?: string;
-  tone?: 'default' | 'sky' | 'emerald' | 'amber' | 'rose' | 'violet';
+  tone?: 'default' | 'sky' | 'emerald' | 'amber' | 'rose' | 'violet' | 'accent';
   className?: string;
 }
 
 const VALUE_TONES: Record<NonNullable<MetricTileProps['tone']>, string> = {
-  default: 'text-slate-100',
-  sky: 'text-sky-400',
-  emerald: 'text-emerald-400',
-  amber: 'text-amber-400',
-  rose: 'text-rose-400',
-  violet: 'text-violet-400',
+  default: 'text-[var(--text-primary)]',
+  accent: 'text-[var(--accent)]',
+  sky: 'text-[var(--tone-sky)]',
+  emerald: 'text-[var(--tone-emerald)]',
+  amber: 'text-[var(--tone-amber)]',
+  rose: 'text-[var(--tone-rose)]',
+  violet: 'text-[var(--tone-violet)]',
 };
 
 export function MetricTile({
@@ -144,19 +152,26 @@ export function MetricTile({
   return (
     <div
       className={cn(
-        'rounded-xl bg-[#0c121e] border border-slate-800/90 px-4 py-3.5 flex flex-col justify-between',
+        'glass-surface rounded-2xl px-4 py-3.5 flex flex-col justify-between gap-1.5',
         className
       )}
     >
-      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+      <span className="text-xs font-medium text-[var(--text-muted)]">
         {label}
       </span>
-      <div className="mt-1.5 flex items-baseline gap-2">
-        <span className={cn('font-mono text-2xl font-bold tracking-tight tabular-nums', VALUE_TONES[tone])}>
+      <div className="flex items-baseline gap-2 min-w-0">
+        <span
+          className={cn(
+            'font-mono text-2xl font-semibold tracking-tight tabular-nums truncate',
+            VALUE_TONES[tone]
+          )}
+        >
           {value}
         </span>
         {sublabel && (
-          <span className="text-[11px] font-medium text-slate-500 font-mono">{sublabel}</span>
+          <span className="text-xs font-medium text-[var(--text-muted)] font-mono shrink-0">
+            {sublabel}
+          </span>
         )}
       </div>
     </div>
@@ -179,38 +194,42 @@ interface PageHeaderProps {
 export function PageHeader({
   title,
   accentWord,
-  accentColor = 'text-sky-400',
+  accentColor = 'text-[var(--accent)]',
   subtitle,
   badge,
-  badgeTone = 'sky',
+  badgeTone = 'accent',
   backTo,
   backLabel = 'Back',
   actions,
 }: PageHeaderProps) {
   return (
-    <div className="mb-6 pb-5 border-b border-slate-800/80 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <div className="flex items-center gap-3 mb-2">
-          {backTo && (
-            <Link
-              to={backTo}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400 hover:text-slate-100 transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {backLabel}
-            </Link>
-          )}
-          {badge && <Badge tone={badgeTone}>{badge}</Badge>}
-        </div>
-        <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-slate-50">
+    <div className="mb-6 pb-5 border-b border-[var(--border-subtle)] flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {(backTo || badge) && (
+          <div className="flex flex-wrap items-center gap-2.5 mb-2">
+            {backTo && (
+              <Link
+                to={backTo}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors min-h-[32px]"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                {backLabel}
+              </Link>
+            )}
+            {badge && <Badge tone={badgeTone}>{badge}</Badge>}
+          </div>
+        )}
+        <h1 className="font-editorial text-2xl sm:text-3xl font-medium tracking-[-0.015em] text-[var(--text-primary)]">
           {title}{' '}
           {accentWord && <span className={accentColor}>{accentWord}</span>}
         </h1>
         {subtitle && (
-          <p className="mt-1 text-xs font-medium text-slate-400 tracking-wide">{subtitle}</p>
+          <p className="mt-1.5 text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+            {subtitle}
+          </p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
     </div>
   );
 }
@@ -241,32 +260,32 @@ export function GameShell({
 }: GameShellProps) {
   return (
     <div className={cn('mx-auto w-full', maxWidthClass)}>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#0c121e] border border-slate-800/90 px-4 py-3">
-        <div className="flex items-center gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl glass-surface px-4 py-3">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             to={backTo}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 hover:text-slate-100 hover:border-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 min-h-[36px] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             {backLabel}
           </Link>
-          <div className="h-5 w-px bg-slate-800 hidden sm:block" />
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-100">
+          <div className="h-5 w-px bg-[var(--border-subtle)] hidden sm:block" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h1 className="font-editorial text-base sm:text-lg font-medium tracking-tight text-[var(--text-primary)] truncate">
               {title}
             </h1>
-            <Badge tone={accentTone} className="hidden sm:inline-flex">
+            <Badge tone={accentTone} className="hidden sm:inline-flex shrink-0">
               {category}
             </Badge>
           </div>
         </div>
-        {hud && <div className="flex items-center gap-4">{hud}</div>}
+        {hud && <div className="flex flex-wrap items-center gap-3 sm:gap-4">{hud}</div>}
       </div>
 
       <div>{children}</div>
 
       {footerHint && (
-        <div className="mt-4 flex items-center justify-center text-[11px] font-mono text-slate-500">
+        <div className="mt-4 flex items-center justify-center text-xs font-mono text-[var(--text-muted)] text-center">
           {footerHint}
         </div>
       )}

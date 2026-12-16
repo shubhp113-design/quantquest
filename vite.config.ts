@@ -18,13 +18,13 @@ export default defineConfig({
         name: 'QuantQuest',
         short_name: 'QuantQuest',
         description:
-          'Offline-first quantitative trading interview preparation terminal: 1,769-question bank, firm tracks, adaptive execution math, pattern lab, Zap-N cognitive suite, and market-making desk.',
+          'Offline-first quantitative trading interview prep: 1,769-question bank, firm tracks, execution math, pattern lab, Zap-N suite, and market-making simulator.',
         start_url: './',
         scope: './',
         display: 'standalone',
         display_override: ['window-controls-overlay', 'standalone'],
-        background_color: '#06090f',
-        theme_color: '#06090f',
+        background_color: '#161513',
+        theme_color: '#161513',
         orientation: 'any',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

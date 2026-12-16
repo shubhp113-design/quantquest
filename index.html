@@ -1,17 +1,45 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="glass-dark" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>QuantQuest</title>
-    <meta name="theme-color" content="#06090f" />
+    <meta name="theme-color" content="#161513" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="QuantQuest" />
     <link rel="icon" type="image/png" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
+    <style>
+      html { background-color: #161513; }
+      html[data-theme="glass-light"] { background-color: #f4f1ea; }
+      html[data-theme="claude-dark"] { background-color: #1a1917; }
+      html[data-theme="claude-light"] { background-color: #faf9f5; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('qq_theme_v1') || 'glass-dark';
+          var valid = t === 'glass-dark' || t === 'glass-light' || t === 'claude-dark' || t === 'claude-light';
+          if (!valid) t = 'glass-dark';
+          var isLight = t === 'glass-light' || t === 'claude-light';
+          var colors = {
+            'glass-dark': '#161513',
+            'glass-light': '#f4f1ea',
+            'claude-dark': '#1a1917',
+            'claude-light': '#faf9f5'
+          };
+          var root = document.documentElement;
+          root.dataset.theme = t;
+          root.style.colorScheme = isLight ? 'light' : 'dark';
+          root.classList.toggle('dark', !isLight);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', colors[t]);
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#06090f] text-slate-200 antialiased selection:bg-sky-500/30 selection:text-sky-100">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -205,7 +205,7 @@ export function MathContent({ content, className, inline = false }: MathContentP
 
   return (
     <div
-      className={cn('math-prose text-slate-300', className)}
+      className={cn('math-prose text-[var(--text-secondary)]', className)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
