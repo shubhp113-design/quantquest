@@ -8,8 +8,10 @@ import {
   Bot,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Cloud,
   Code2,
   Copy,
@@ -199,6 +201,7 @@ export function QuestionBankPage() {
   const [page, setPage] = useState(1);
   const [randomMode, setRandomMode] = useState<RandomMode>('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const [topicsExpandedMobile, setTopicsExpandedMobile] = useState(false);
 
   // Detail modal state
   const [activeQuestion, setActiveQuestion] = useState<Question | null>(null);
@@ -821,11 +824,11 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
   }, [safePage, totalPages]);
 
   const renderSortIcon = (col: SortColumn) => {
-    if (sortCol !== col) return <ArrowUpDown className="w-3 h-3 text-slate-600" />;
+    if (sortCol !== col) return <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />;
     return sortAsc ? (
-      <ArrowUp className="w-3 h-3 text-violet-400" />
+      <ArrowUp className="w-3.5 h-3.5 text-[var(--accent)]" />
     ) : (
-      <ArrowDown className="w-3 h-3 text-violet-400" />
+      <ArrowDown className="w-3.5 h-3.5 text-[var(--accent)]" />
     );
   };
 
@@ -835,54 +838,55 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
 
   const bankBadge = !isOnline
     ? pendingSyncCount > 0
-      ? `Offline · ${pendingSyncCount} Queued`
-      : `Offline Bank (${questions.length.toLocaleString()})`
+      ? `Offline · ${pendingSyncCount} queued`
+      : `Offline bank (${questions.length.toLocaleString()})`
     : user
       ? bankSource === 'cloud'
-        ? 'Cloud Sync Active'
-        : 'Offline Cache · Syncing'
+        ? 'Cloud sync active'
+        : 'Offline cache · Syncing'
       : isGuest
-        ? 'Local Offline Mode'
-        : 'Offline Bank';
+        ? 'Local offline mode'
+        : 'Offline bank';
 
   return (
     <div>
       <PageHeader
-        title="QUESTION"
-        accentWord="BANK"
-        accentColor="text-violet-400"
-        subtitle="Curated quant interview problems with KaTeX rendering, offline-first mastery tracking, and Gemini AI Tutor"
+        title="Question"
+        accentWord="Bank"
+        accentColor="text-[var(--tone-violet)]"
+        subtitle="Curated quant interview problems with KaTeX rendering, offline mastery tracking, and Gemini AI Tutor."
         badge={bankBadge}
         badgeTone={isOnline && user ? 'emerald' : 'amber'}
         backTo="/"
-        backLabel="Quant Desk"
+        backLabel="Overview"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="md"
               onClick={openApiKeyModal}
+              className="min-h-[44px]"
               title="Configure Gemini API Key"
             >
-              <KeyRound className="w-3.5 h-3.5 text-sky-400" />
-              {geminiKey ? 'API Key Set' : 'API Key'}
+              <KeyRound className="w-4 h-4 text-[var(--tone-sky)]" />
+              <span>{geminiKey ? 'API Key Set' : 'API Key'}</span>
             </Button>
 
-            <div className="flex items-center gap-1.5 rounded-lg bg-[#0c121e] border border-slate-800 p-1">
+            <div className="flex items-center gap-1 rounded-xl glass-pill p-1 border border-[var(--border-subtle)] min-h-[44px] max-w-full">
               <select
                 value={randomMode}
                 onChange={(e) => setRandomMode(e.target.value as RandomMode)}
                 aria-label="Randomizer mode"
-                className="bg-transparent text-slate-300 text-[11px] font-semibold uppercase tracking-wider px-2 py-1 focus:outline-none cursor-pointer"
+                className="min-w-0 bg-transparent text-[var(--text-primary)] text-base sm:text-xs font-medium px-2.5 py-1.5 min-h-[36px] focus:outline-none cursor-pointer"
               >
-                <option value="all" className="bg-[#0c121e]">
+                <option value="all" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                   Any Question
                 </option>
-                <option value="new" className="bg-[#0c121e]">
+                <option value="new" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                   Unsolved Only
                 </option>
-                <option value="priority" className="bg-[#0c121e]">
+                <option value="priority" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                   Unsolved + Revisit
                 </option>
               </select>
@@ -891,22 +895,23 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                 size="sm"
                 onClick={pickRandom}
                 disabled={questions.length === 0}
-                className="bg-violet-600 hover:bg-violet-500 border-violet-500/50 shadow-violet-950/50"
+                className="min-h-[36px] px-3.5"
               >
                 <Shuffle className="w-3.5 h-3.5" />
-                Pick
+                <span>Pick</span>
               </Button>
             </div>
 
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="md"
               onClick={() => void loadData()}
               disabled={loading}
+              className="min-h-[44px]"
             >
-              <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin')} />
-              Refresh
+              <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} />
+              <span>Refresh</span>
             </Button>
           </div>
         }
@@ -914,19 +919,25 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
 
       {/* Fallback / Offline Banner */}
       {usingFallback && (
-        <div className="mb-5 rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mb-5 rounded-2xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <WifiOff className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <WifiOff className="w-4 h-4 text-[var(--tone-amber)] shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-semibold text-amber-300">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">
                 Supabase Question Bank unavailable — showing {FALLBACK_QUESTIONS.length} built-in sample problems
               </p>
-              <p className="text-[11px] text-amber-200/70 mt-0.5 font-mono">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                 {fetchError || 'Check network connectivity or database policies.'}
               </p>
             </div>
           </div>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void loadData()}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            className="min-h-[44px] shrink-0"
+            onClick={() => void loadData()}
+          >
             <RefreshCw className="w-3.5 h-3.5" />
             Retry Sync
           </Button>
@@ -935,169 +946,208 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
 
       {/* Transient Notice Banner */}
       {notice && (
-        <div className="mb-5 rounded-xl bg-sky-500/10 border border-sky-500/30 px-4 py-2.5 flex items-center justify-between text-xs text-sky-300">
+        <div className="mb-5 rounded-2xl bg-[var(--tone-sky-soft)] border border-[var(--tone-sky-border)] px-4 py-3 flex items-center justify-between gap-3 text-xs text-[var(--text-primary)]">
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-sky-400 hover:text-sky-200 cursor-pointer"
+            aria-label="Dismiss notice"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[var(--tone-sky)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
         <MetricTile
           label="Bank Volume"
           value={globalStats.total}
-          sublabel={`${filteredQuestions.length} SHOWN`}
+          sublabel={`${filteredQuestions.length} shown`}
           tone="default"
         />
         <MetricTile
           label="Solved"
           value={globalStats.solved}
-          sublabel={`${globalStats.pct}% MASTERY`}
+          sublabel={`${globalStats.pct}% mastery`}
           tone="emerald"
         />
         <MetricTile
           label="Revisit Queue"
           value={globalStats.revisit}
-          sublabel="PRIORITY"
+          sublabel="priority"
           tone="amber"
         />
         <MetricTile
           label="Local Flags"
           value={globalStats.flagged}
-          sublabel="BOOKMARKED"
+          sublabel="bookmarked"
           tone="rose"
         />
       </div>
 
       {/* Main Split Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Topic Mastery Sidebar */}
+        {/* Topic Mastery Sidebar (collapsible on < lg, collapsed by default on mobile) */}
         <div className="lg:col-span-3 lg:sticky lg:top-6">
-          <Panel accent="violet">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800/80">
-              <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-300 flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5 text-violet-400" />
+          <Panel accent="violet" className="p-4 lg:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setTopicsExpandedMobile((prev) => !prev)}
+                aria-expanded={topicsExpandedMobile}
+                className="lg:hidden flex-1 min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <span className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2 min-w-0">
+                  <Layers className="w-4 h-4 text-[var(--tone-violet)] shrink-0" />
+                  <span>Topic Mastery</span>
+                  {topicFilter !== 'All' && (
+                    <Badge tone="violet" className="truncate max-w-[140px]">
+                      {topicFilter}
+                    </Badge>
+                  )}
+                </span>
+                <span className="text-[var(--text-muted)] shrink-0">
+                  {topicsExpandedMobile ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </span>
+              </button>
+
+              <h2 className="hidden lg:flex text-sm font-semibold text-[var(--text-primary)] items-center gap-2">
+                <Layers className="w-4 h-4 text-[var(--tone-violet)]" />
                 Topic Mastery
               </h2>
+
               {topicFilter !== 'All' && (
                 <button
                   type="button"
                   onClick={() => setTopicFilter('All')}
-                  className="text-[10px] font-mono uppercase tracking-wider text-violet-400 hover:text-violet-300 cursor-pointer"
+                  className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-[var(--tone-violet)] hover:bg-[var(--tone-violet-soft)] transition-colors cursor-pointer shrink-0"
                 >
                   Clear
                 </button>
               )}
             </div>
 
-            {loading ? (
-              <div className="space-y-4">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="animate-pulse space-y-2">
-                    <div className="h-3 w-2/3 rounded bg-slate-800" />
-                    <div className="h-1.5 w-full rounded bg-slate-800/80" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
-                {topicStats.map(([topic, stat]) => {
-                  const solvedPct = stat.total > 0 ? (stat.solved / stat.total) * 100 : 0;
-                  const revisitPct = stat.total > 0 ? (stat.revisit / stat.total) * 100 : 0;
-                  const isSelected = topicFilter === topic;
+            <div
+              className={cn(
+                topicsExpandedMobile
+                  ? 'mt-3 pt-3 border-t border-[var(--border-subtle)]'
+                  : 'hidden lg:block lg:mt-4 lg:pt-3 lg:border-t lg:border-[var(--border-subtle)]'
+              )}
+            >
+              {loading ? (
+                <div className="space-y-4">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="animate-pulse space-y-2">
+                      <div className="h-3 w-2/3 rounded bg-[var(--bg-inset)]" />
+                      <div className="h-1.5 w-full rounded bg-[var(--bg-inset)]" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[55vh] lg:max-h-[65vh] overflow-y-auto pr-1">
+                  {topicStats.map(([topic, stat]) => {
+                    const solvedPct = stat.total > 0 ? (stat.solved / stat.total) * 100 : 0;
+                    const revisitPct = stat.total > 0 ? (stat.revisit / stat.total) * 100 : 0;
+                    const isSelected = topicFilter === topic;
 
-                  return (
-                    <button
-                      key={topic}
-                      type="button"
-                      onClick={() => setTopicFilter((prev) => (prev === topic ? 'All' : topic))}
-                      className={cn(
-                        'w-full text-left rounded-lg p-2.5 -mx-1 transition-all cursor-pointer border',
-                        isSelected
-                          ? 'bg-violet-500/10 border-violet-500/40'
-                          : 'bg-transparent border-transparent hover:bg-slate-800/40'
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span
-                          className={cn(
-                            'text-xs font-bold truncate',
-                            isSelected ? 'text-violet-300' : 'text-slate-200'
-                          )}
-                        >
-                          {topic}
-                        </span>
-                        <span className="font-mono text-[10px] text-slate-500 shrink-0">
-                          {stat.solved}/{stat.total}
-                        </span>
-                      </div>
-                      <div className="flex h-1.5 w-full rounded-full overflow-hidden bg-slate-800 mb-1.5">
-                        <div
-                          className="bg-emerald-500 transition-all duration-300"
-                          style={{ width: `${solvedPct}%` }}
-                        />
-                        <div
-                          className="bg-amber-500 transition-all duration-300"
-                          style={{ width: `${revisitPct}%` }}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between font-mono text-[10px] text-slate-500">
-                        <span>
-                          <span className="text-emerald-400">{stat.solved}</span> solved
-                        </span>
-                        <span>
-                          <span className="text-amber-400">{stat.revisit}</span> revisit
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+                    return (
+                      <button
+                        key={topic}
+                        type="button"
+                        onClick={() => {
+                          setTopicFilter((prev) => (prev === topic ? 'All' : topic));
+                          setTopicsExpandedMobile(false);
+                        }}
+                        className={cn(
+                          'w-full text-left rounded-xl p-2.5 min-h-[44px] transition-all cursor-pointer border',
+                          isSelected
+                            ? 'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)]'
+                            : 'bg-transparent border-transparent hover:bg-[var(--bg-surface-hover)]'
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span
+                            className={cn(
+                              'text-xs font-semibold truncate',
+                              isSelected ? 'text-[var(--tone-violet)]' : 'text-[var(--text-primary)]'
+                            )}
+                          >
+                            {topic}
+                          </span>
+                          <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+                            {stat.solved}/{stat.total}
+                          </span>
+                        </div>
+                        <div className="flex h-1.5 w-full rounded-full overflow-hidden bg-[var(--bg-inset)] mb-1.5">
+                          <div
+                            className="bg-[var(--tone-emerald)] transition-all duration-300"
+                            style={{ width: `${solvedPct}%` }}
+                          />
+                          <div
+                            className="bg-[var(--tone-amber)] transition-all duration-300"
+                            style={{ width: `${revisitPct}%` }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-muted)]">
+                          <span>
+                            <span className="text-[var(--tone-emerald)]">{stat.solved}</span> solved
+                          </span>
+                          <span>
+                            <span className="text-[var(--tone-amber)]">{stat.revisit}</span> revisit
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </Panel>
         </div>
 
-        {/* Filter Bar + Questions Table */}
+        {/* Filter Bar + Questions List/Table */}
         <div className="lg:col-span-9 space-y-4">
           {/* Controls */}
           <div className="flex flex-col xl:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search problem titles or topics..."
-                className="w-full rounded-xl bg-[#0c121e] border border-slate-800/90 pl-10 pr-9 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-500/70 transition-colors"
+                className="glass-input w-full rounded-xl pl-10 pr-11 py-2.5 min-h-[44px] text-base sm:text-sm"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-200 cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                   aria-label="Clear search"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <select
                 value={topicFilter}
                 onChange={(e) => setTopicFilter(e.target.value)}
                 aria-label="Filter by topic"
-                className="rounded-xl bg-[#0c121e] border border-slate-800/90 px-3 py-2.5 text-xs font-semibold text-slate-300 focus:outline-none focus:border-violet-500/70 cursor-pointer"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm font-medium cursor-pointer"
               >
-                <option value="All">All Topics</option>
+                <option value="All" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  All Topics
+                </option>
                 {topics.map((t) => (
-                  <option key={t} value={t}>
+                  <option key={t} value={t} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                     {t}
                   </option>
                 ))}
@@ -1107,59 +1157,160 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                 value={difficultyFilter}
                 onChange={(e) => setDifficultyFilter(e.target.value as DifficultyFilter)}
                 aria-label="Filter by difficulty"
-                className="rounded-xl bg-[#0c121e] border border-slate-800/90 px-3 py-2.5 text-xs font-semibold text-slate-300 focus:outline-none focus:border-violet-500/70 cursor-pointer"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm font-medium cursor-pointer"
               >
-                <option value="All">All Difficulty</option>
-                <option value="Easy">Easy</option>
-                <option value="Medium">Medium</option>
-                <option value="Hard">Hard</option>
+                <option value="All" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  All Difficulty
+                </option>
+                <option value="Easy" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Easy
+                </option>
+                <option value="Medium" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Medium
+                </option>
+                <option value="Hard" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Hard
+                </option>
               </select>
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
                 aria-label="Filter by status"
-                className="rounded-xl bg-[#0c121e] border border-slate-800/90 px-3 py-2.5 text-xs font-semibold text-slate-300 focus:outline-none focus:border-violet-500/70 cursor-pointer"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm font-medium cursor-pointer"
               >
-                <option value="All">All Status</option>
-                <option value="solved">Solved</option>
-                <option value="revisit">Revisit</option>
-                <option value="new">Unsolved</option>
-                <option value="flagged">Flagged</option>
+                <option value="All" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  All Status
+                </option>
+                <option value="solved" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Solved
+                </option>
+                <option value="revisit" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Revisit
+                </option>
+                <option value="new" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Unsolved
+                </option>
+                <option value="flagged" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                  Flagged
+                </option>
               </select>
             </div>
           </div>
 
-          {/* Table */}
-          <Panel padded={false} className="overflow-hidden">
-            {loading ? (
-              <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
-                <Loader2 className="w-7 h-7 text-violet-400 animate-spin" />
-                <span className="text-xs font-mono uppercase tracking-[0.16em]">
-                  Fetching Question Bank...
+          {loading ? (
+            <Panel padded={false}>
+              <div className="py-20 flex flex-col items-center justify-center gap-3 text-[var(--text-secondary)]">
+                <Loader2 className="w-7 h-7 text-[var(--accent)] animate-spin" />
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  Loading question bank...
                 </span>
               </div>
-            ) : (
-              <>
+            </Panel>
+          ) : (
+            <>
+              {/* Mobile Card List (< md) */}
+              <div className="md:hidden space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <select
+                      value={sortCol}
+                      onChange={(e) => setSortCol(e.target.value as SortColumn)}
+                      aria-label="Sort problems by"
+                      className="glass-input flex-1 min-w-0 rounded-xl px-3 py-2 min-h-[44px] text-base font-medium cursor-pointer"
+                    >
+                      <option value="Topic" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                        Sort: Topic
+                      </option>
+                      <option value="Title" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                        Sort: Title
+                      </option>
+                      <option value="Difficulty" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                        Sort: Difficulty
+                      </option>
+                      <option value="status" className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
+                        Sort: Status
+                      </option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setSortAsc((prev) => !prev)}
+                      aria-label={sortAsc ? 'Sort descending' : 'Sort ascending'}
+                      className="glass-pill min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+                    >
+                      {sortAsc ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {pageData.length === 0 ? (
+                  <div className="glass-surface rounded-2xl py-12 px-4 text-center text-sm text-[var(--text-muted)]">
+                    No questions match your current filters.
+                  </div>
+                ) : (
+                  pageData.map((q) => {
+                    const st = getStatusOf(progress, q.Title);
+                    const isFlagged = flags.has(q.Title);
+
+                    return (
+                      <button
+                        key={q.Title}
+                        type="button"
+                        onClick={() => openDetail(q)}
+                        className="w-full text-left glass-surface rounded-2xl p-4 hover:bg-[var(--bg-surface-hover)] active:scale-[0.99] transition-all cursor-pointer flex flex-col gap-2.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={cn(
+                                'w-2.5 h-2.5 rounded-full shrink-0',
+                                st === 'solved' && 'bg-[var(--tone-emerald)]',
+                                st === 'revisit' && 'bg-[var(--tone-amber)]',
+                                st === 'new' && 'bg-[var(--border-strong)]'
+                              )}
+                              title={st}
+                            />
+                            <span className="text-xs font-medium text-[var(--text-muted)] truncate">
+                              {q.Topic}
+                            </span>
+                            {isFlagged && (
+                              <Bookmark className="w-3.5 h-3.5 text-[var(--tone-rose)] fill-current shrink-0" />
+                            )}
+                          </div>
+                          <Badge tone={difficultyTone(q.Difficulty)} className="shrink-0">
+                            {q.Difficulty}
+                          </Badge>
+                        </div>
+                        <div className="text-[15px] font-medium text-[var(--text-primary)] leading-snug">
+                          {q.Title}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Desktop Table (md+) */}
+              <Panel padded={false} className="hidden md:block overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#090f1a] border-b border-slate-800/90 text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
-                        <th className="py-3.5 px-4 w-16 text-center">
+                      <tr className="bg-[var(--bg-inset)] border-b border-[var(--border-subtle)] text-xs font-medium text-[var(--text-muted)]">
+                        <th className="py-3.5 px-4 w-20 text-center">
                           <button
                             type="button"
                             onClick={() => handleSort('status')}
-                            className="inline-flex items-center gap-1 hover:text-violet-300 cursor-pointer"
+                            className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                           >
-                            Stat
+                            Status
                             {renderSortIcon('status')}
                           </button>
                         </th>
-                        <th className="py-3.5 px-4 w-44">
+                        <th className="py-3.5 px-4 w-48">
                           <button
                             type="button"
                             onClick={() => handleSort('Topic')}
-                            className="inline-flex items-center gap-1.5 hover:text-violet-300 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                           >
                             Topic
                             {renderSortIcon('Topic')}
@@ -1169,32 +1320,32 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                           <button
                             type="button"
                             onClick={() => handleSort('Title')}
-                            className="inline-flex items-center gap-1.5 hover:text-violet-300 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                           >
                             Problem
                             {renderSortIcon('Title')}
                           </button>
                         </th>
-                        <th className="py-3.5 px-4 w-28 text-right">
+                        <th className="py-3.5 px-4 w-32 text-right">
                           <button
                             type="button"
                             onClick={() => handleSort('Difficulty')}
-                            className="inline-flex items-center gap-1.5 hover:text-violet-300 cursor-pointer ml-auto"
+                            className="inline-flex items-center gap-1.5 hover:text-[var(--text-primary)] cursor-pointer ml-auto transition-colors"
                           >
-                            Diff
+                            Difficulty
                             {renderSortIcon('Difficulty')}
                           </button>
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 text-sm">
+                    <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                       {pageData.length === 0 ? (
                         <tr>
                           <td
                             colSpan={4}
-                            className="py-14 text-center text-xs font-mono uppercase tracking-[0.16em] text-slate-500"
+                            className="py-16 text-center text-sm text-[var(--text-muted)]"
                           >
-                            No questions match your current filters
+                            No questions match your current filters.
                           </td>
                         </tr>
                       ) : (
@@ -1206,33 +1357,31 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                             <tr
                               key={q.Title}
                               onClick={() => openDetail(q)}
-                              className="group cursor-pointer hover:bg-slate-800/40 transition-colors"
+                              className="group cursor-pointer hover:bg-[var(--bg-surface-hover)] transition-colors"
                             >
                               <td className="py-3.5 px-4 text-center">
                                 <div className="flex flex-col items-center justify-center gap-1">
                                   <span
                                     className={cn(
                                       'w-2.5 h-2.5 rounded-full',
-                                      st === 'solved' &&
-                                        'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]',
-                                      st === 'revisit' &&
-                                        'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.55)]',
-                                      st === 'new' && 'bg-slate-700'
+                                      st === 'solved' && 'bg-[var(--tone-emerald)]',
+                                      st === 'revisit' && 'bg-[var(--tone-amber)]',
+                                      st === 'new' && 'bg-[var(--border-strong)]'
                                     )}
                                     title={st}
                                   />
                                   {isFlagged && (
-                                    <Bookmark className="w-3 h-3 text-rose-400 fill-rose-400" />
+                                    <Bookmark className="w-3 h-3 text-[var(--tone-rose)] fill-current" />
                                   )}
                                 </div>
                               </td>
                               <td className="py-3.5 px-4">
-                                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <span className="text-xs font-medium text-[var(--text-muted)]">
                                   {q.Topic}
                                 </span>
                               </td>
                               <td className="py-3.5 px-4">
-                                <span className="font-semibold text-slate-200 group-hover:text-white transition-colors">
+                                <span className="font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
                                   {q.Title}
                                 </span>
                               </td>
@@ -1246,96 +1395,99 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                     </tbody>
                   </table>
                 </div>
+              </Panel>
 
-                {/* Pagination Bar */}
-                <div className="px-4 py-3.5 border-t border-slate-800/80 bg-[#090f1a]/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <span className="text-[11px] font-mono text-slate-500">
-                    Showing{' '}
-                    <span className="text-slate-300">
-                      {filteredQuestions.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1}
-                    </span>
-                    –
-                    <span className="text-slate-300">
-                      {Math.min(safePage * ITEMS_PER_PAGE, filteredQuestions.length)}
-                    </span>{' '}
-                    of <span className="text-slate-300">{filteredQuestions.length}</span>
+              {/* Pagination Bar */}
+              <div className="glass-surface rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <span className="text-xs font-mono text-[var(--text-muted)]">
+                  Showing{' '}
+                  <span className="text-[var(--text-primary)] font-medium">
+                    {filteredQuestions.length === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1}
                   </span>
+                  –
+                  <span className="text-[var(--text-primary)] font-medium">
+                    {Math.min(safePage * ITEMS_PER_PAGE, filteredQuestions.length)}
+                  </span>{' '}
+                  of{' '}
+                  <span className="text-[var(--text-primary)] font-medium">
+                    {filteredQuestions.length}
+                  </span>
+                </span>
 
-                  {totalPages > 1 && (
-                    <nav className="flex items-center gap-1" aria-label="Pagination">
-                      <button
-                        type="button"
-                        disabled={safePage <= 1}
-                        onClick={() => {
-                          setPage((p) => Math.max(1, p - 1));
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        PREV
-                      </button>
-                      {pageNumbers.map((num, idx) => {
-                        const prevNum = pageNumbers[idx - 1];
-                        const showGap = prevNum !== undefined && num - prevNum > 1;
-                        return (
-                          <div key={num} className="flex items-center gap-1">
-                            {showGap && (
-                              <span className="px-1 text-xs font-mono text-slate-600">...</span>
+                {totalPages > 1 && (
+                  <nav className="flex flex-wrap items-center justify-center gap-1.5" aria-label="Pagination">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => {
+                        setPage((p) => Math.max(1, p - 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-medium glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      Prev
+                    </button>
+                    {pageNumbers.map((num, idx) => {
+                      const prevNum = pageNumbers[idx - 1];
+                      const showGap = prevNum !== undefined && num - prevNum > 1;
+                      return (
+                        <div key={num} className="flex items-center gap-1.5">
+                          {showGap && (
+                            <span className="px-1 text-xs font-mono text-[var(--text-muted)]">…</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPage(num);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            className={cn(
+                              'min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-mono font-medium border transition-colors cursor-pointer',
+                              num === safePage
+                                ? 'bg-[var(--accent)] border-[var(--accent-border)] text-[var(--accent-fg)] shadow-sm'
+                                : 'glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
                             )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPage(num);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className={cn(
-                                'min-w-[32px] px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition-colors cursor-pointer',
-                                num === safePage
-                                  ? 'bg-violet-600 border-violet-500 text-white'
-                                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700'
-                              )}
-                            >
-                              {num}
-                            </button>
-                          </div>
-                        );
-                      })}
-                      <button
-                        type="button"
-                        disabled={safePage >= totalPages}
-                        onClick={() => {
-                          setPage((p) => Math.min(totalPages, p + 1));
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        NEXT
-                      </button>
-                    </nav>
-                  )}
-                </div>
-              </>
-            )}
-          </Panel>
+                          >
+                            {num}
+                          </button>
+                        </div>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => {
+                        setPage((p) => Math.min(totalPages, p + 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-medium glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    >
+                      Next
+                    </button>
+                  </nav>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
       {/* Question Detail Modal */}
       {activeQuestion && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={activeQuestion.Title}
         >
           <div
-            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            className="absolute inset-0 bg-[var(--bg-overlay)] backdrop-blur-md"
             onClick={() => setActiveQuestion(null)}
           />
 
-          <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl bg-[#0c121e] border border-slate-700/90 border-t-2 border-t-violet-500 shadow-2xl flex flex-col overflow-hidden">
+          <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl glass-modal flex flex-col overflow-hidden">
             {/* Modal Header */}
-            <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-800 bg-[#090f1a] flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="px-5 py-4 sm:px-7 sm:py-5 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   <Badge tone="neutral">{activeQuestion.Topic}</Badge>
@@ -1343,24 +1495,25 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                     {activeQuestion.Difficulty}
                   </Badge>
                   {activeIndex >= 0 && (
-                    <span className="font-mono text-[10px] text-slate-500">
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
                       #{activeIndex + 1} / {filteredQuestions.length}
                     </span>
                   )}
                 </div>
-                <h2 className="text-lg sm:text-2xl font-bold text-slate-50 leading-snug">
+                <h2 className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)] leading-snug">
                   {activeQuestion.Title}
                 </h2>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <div className="flex items-center rounded-lg bg-[#0c121e] border border-slate-800 p-0.5">
+                <div className="flex items-center rounded-xl glass-pill p-0.5">
                   <button
                     type="button"
                     disabled={activeIndex <= 0}
                     onClick={() => navigateQuestion(-1)}
                     title="Previous Question (Left Arrow)"
-                    className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    aria-label="Previous question"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -1369,16 +1522,18 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                     disabled={activeIndex < 0 || activeIndex >= filteredQuestions.length - 1}
                     onClick={() => navigateQuestion(1)}
                     title="Next Question (Right Arrow)"
-                    className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    aria-label="Next question"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
-                  <div className="w-px h-5 bg-slate-800 mx-0.5" />
+                  <div className="w-px h-5 bg-[var(--border-subtle)] mx-0.5" />
                   <button
                     type="button"
                     onClick={pickRandom}
                     title="Pick Random Question"
-                    className="p-2 rounded-md text-violet-400 hover:text-violet-300 hover:bg-slate-800 cursor-pointer transition-colors"
+                    aria-label="Pick random question"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer transition-colors"
                   >
                     <Shuffle className="w-4 h-4" />
                   </button>
@@ -1388,11 +1543,12 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                   type="button"
                   onClick={handleToggleEditor}
                   title="Source Editor"
+                  aria-label="Toggle source editor"
                   className={cn(
-                    'p-2.5 rounded-lg border transition-colors cursor-pointer',
+                    'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer',
                     editorOpen
-                      ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
-                      : 'bg-[#0c121e] border-slate-800 text-amber-400 hover:border-slate-700 hover:bg-slate-800'
+                      ? 'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]'
+                      : 'glass-pill text-[var(--tone-amber)] hover:bg-[var(--bg-surface-hover)]'
                   )}
                 >
                   <Code2 className="w-4 h-4" />
@@ -1402,7 +1558,8 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                   type="button"
                   onClick={() => setActiveQuestion(null)}
                   title="Close (Esc)"
-                  className="p-2.5 rounded-lg bg-[#0c121e] border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer transition-colors"
+                  aria-label="Close modal"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1426,10 +1583,10 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                         type="button"
                         onClick={() => void handleProgressToggle(activeQuestion.Title, 'solved')}
                         className={cn(
-                          'inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all cursor-pointer',
+                          'inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border text-xs font-medium transition-all cursor-pointer',
                           prog.solved
-                            ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300'
-                            : 'bg-[#090f1a] border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                            ? 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)]'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                         )}
                       >
                         <CheckCircle2 className="w-4 h-4" />
@@ -1440,10 +1597,10 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                         type="button"
                         onClick={() => void handleProgressToggle(activeQuestion.Title, 'revisit')}
                         className={cn(
-                          'inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all cursor-pointer',
+                          'inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border text-xs font-medium transition-all cursor-pointer',
                           prog.revisit
-                            ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
-                            : 'bg-[#090f1a] border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                            ? 'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                         )}
                       >
                         <Flag className="w-4 h-4" />
@@ -1454,10 +1611,10 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                         type="button"
                         onClick={() => handleFlagToggle(activeQuestion.Title)}
                         className={cn(
-                          'inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all cursor-pointer',
+                          'inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border text-xs font-medium transition-all cursor-pointer',
                           isFlagged
-                            ? 'bg-rose-500/15 border-rose-500/60 text-rose-300'
-                            : 'bg-[#090f1a] border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                            ? 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                         )}
                       >
                         <Bookmark className={cn('w-4 h-4', isFlagged && 'fill-current')} />
@@ -1469,13 +1626,13 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
               </div>
 
               {/* Problem Statement */}
-              <div className="rounded-xl bg-[#090f1a] border border-slate-800/80 p-5 sm:p-6">
-                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500 mb-3">
-                  Problem Statement
+              <div className="rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-5 sm:p-7">
+                <div className="text-xs font-medium text-[var(--text-muted)] mb-3">
+                  Problem statement
                 </div>
                 <MathContent
                   content={displayedQuestionText}
-                  className="text-base leading-relaxed text-slate-200"
+                  className="text-[15px] sm:text-base leading-[1.75] text-[var(--text-primary)]"
                 />
               </div>
 
@@ -1483,9 +1640,10 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Button
                   type="button"
+                  variant="primary"
                   size="lg"
                   onClick={() => setSolutionVisible((prev) => !prev)}
-                  className="w-full bg-violet-600 hover:bg-violet-500 border-violet-500/50 shadow-violet-950/50 uppercase tracking-widest text-xs"
+                  className="w-full min-h-[44px]"
                 >
                   {solutionVisible ? (
                     <>
@@ -1506,10 +1664,9 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                   size="lg"
                   onClick={() => setAiOpen((prev) => !prev)}
                   className={cn(
-                    'w-full uppercase tracking-widest text-xs',
-                    aiOpen
-                      ? 'border-sky-500/50 text-sky-300 bg-sky-500/10 hover:bg-sky-500/15'
-                      : 'text-sky-300 border-sky-500/30'
+                    'w-full min-h-[44px]',
+                    aiOpen &&
+                      'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)] hover:bg-[var(--accent-soft)]'
                   )}
                 >
                   <Bot className="w-4 h-4" />
@@ -1519,18 +1676,18 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
 
               {/* Gemini AI Tutor Panel */}
               {aiOpen && (
-                <div className="rounded-xl bg-[#090f1a] border border-sky-500/30 p-4 sm:p-5 space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-strong)] p-4 sm:p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
                     <div className="flex items-center gap-2">
-                      <Bot className="w-4 h-4 text-sky-400" />
-                      <span className="text-xs font-bold uppercase tracking-[0.14em] text-sky-300">
-                        Quant Tutor (Gemini)
+                      <Bot className="w-4 h-4 text-[var(--accent)]" />
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                        Quant Tutor
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={openApiKeyModal}
-                      className="text-[10px] font-mono uppercase tracking-wider text-slate-400 hover:text-sky-300 cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
                     >
                       {geminiKey ? 'Update API Key' : 'Set API Key'}
                     </button>
@@ -1538,9 +1695,9 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
 
                   <div className="h-64 overflow-y-auto space-y-3 pr-1">
                     {chatHistory.length === 0 && !aiLoading ? (
-                      <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 gap-2">
-                        <Sparkles className="w-5 h-5 text-sky-500/60" />
-                        <p className="text-xs">
+                      <div className="h-full flex flex-col items-center justify-center text-center text-[var(--text-muted)] gap-2 px-4">
+                        <Sparkles className="w-5 h-5 text-[var(--accent)]" />
+                        <p className="text-xs max-w-sm leading-relaxed">
                           Ask for a hint, intuition, or step-by-step clarification on this problem.
                         </p>
                       </div>
@@ -1549,26 +1706,29 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                         <div
                           key={msg.id}
                           className={cn(
-                            'rounded-xl px-4 py-3 text-sm max-w-[88%]',
+                            'rounded-2xl px-4 py-3 text-sm max-w-[88%] border',
                             msg.role === 'user'
-                              ? 'ml-auto bg-slate-800 border border-slate-700 text-slate-100 rounded-br-sm'
+                              ? 'ml-auto bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--text-primary)] rounded-br-sm'
                               : msg.isError
-                                ? 'mr-auto bg-rose-500/10 border border-rose-500/30 text-rose-300 rounded-bl-sm'
-                                : 'mr-auto bg-violet-950/50 border border-violet-500/30 text-slate-200 rounded-bl-sm'
+                                ? 'mr-auto bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)] rounded-bl-sm'
+                                : 'mr-auto bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-primary)] rounded-bl-sm'
                           )}
                         >
                           {msg.role === 'user' ? (
-                            <p className="whitespace-pre-wrap">{msg.text}</p>
+                            <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
                           ) : (
-                            <MathContent content={msg.text} className="text-sm text-slate-200" />
+                            <MathContent
+                              content={msg.text}
+                              className="text-sm leading-relaxed text-[var(--text-primary)]"
+                            />
                           )}
                         </div>
                       ))
                     )}
 
                     {aiLoading && (
-                      <div className="mr-auto inline-flex items-center gap-2 rounded-xl bg-violet-950/40 border border-violet-500/25 px-4 py-2.5 text-xs text-violet-300 font-mono">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <div className="mr-auto inline-flex items-center gap-2 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-4 py-2.5 text-xs text-[var(--text-secondary)]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent)]" />
                         Deriving response...
                       </div>
                     )}
@@ -1592,13 +1752,16 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                           ? 'Ask about a step, boundary condition, or intuition...'
                           : 'AI Tutor requires an internet connection (questions & solutions work offline)'
                       }
-                      className="flex-1 rounded-lg bg-[#0c121e] border border-slate-700/90 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="glass-input flex-1 rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                     />
                     <Button
                       type="button"
                       variant="primary"
+                      size="lg"
                       onClick={() => void handleSendAI()}
                       disabled={!isOnline || aiLoading || !aiInput.trim()}
+                      className="min-w-[44px] min-h-[44px] px-3.5 shrink-0"
+                      aria-label="Send message"
                     >
                       <Send className="w-4 h-4" />
                     </Button>
@@ -1608,24 +1771,24 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
 
               {/* Solution Section */}
               {solutionVisible && (
-                <div className="rounded-xl bg-emerald-950/20 border border-emerald-500/30 p-5 sm:p-6">
-                  <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-emerald-400 mb-3">
-                    Reference Solution
+                <div className="rounded-2xl bg-[var(--tone-emerald-soft)] border border-[var(--tone-emerald-border)] p-5 sm:p-7">
+                  <div className="text-xs font-medium text-[var(--tone-emerald)] mb-3">
+                    Reference solution
                   </div>
                   <MathContent
                     content={displayedSolutionText}
-                    className="text-base leading-relaxed text-slate-200"
+                    className="text-[15px] sm:text-base leading-[1.75] text-[var(--text-primary)]"
                   />
                 </div>
               )}
 
               {/* Source Editor */}
               {editorOpen && (
-                <div className="rounded-xl bg-[#070b13] border border-amber-500/30 p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2 text-amber-400">
+                <div className="rounded-2xl bg-[var(--bg-inset)] border border-[var(--tone-amber-border)] p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+                    <div className="flex items-center gap-2 text-[var(--tone-amber)]">
                       <Code2 className="w-4 h-4" />
-                      <span className="text-xs font-bold uppercase tracking-[0.15em]">
+                      <span className="text-sm font-semibold">
                         Source Editor (Live Preview)
                       </span>
                     </div>
@@ -1633,10 +1796,10 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
+                      size="md"
                       onClick={() => void handleAutoFixFormat()}
                       disabled={autoFixing}
-                      className="border-violet-500/40 text-violet-300 bg-violet-500/10 hover:bg-violet-500/20"
+                      className="min-h-[44px] bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)] text-[var(--tone-violet)]"
                     >
                       {autoFixing ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1648,7 +1811,7 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                   </div>
 
                   {!user && (
-                    <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 flex items-center gap-2 text-xs text-amber-300">
+                    <div className="rounded-xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] px-3.5 py-2.5 flex items-center gap-2 text-xs text-[var(--tone-amber)]">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>
                         Guest mode active — Supabase cloud updates are disabled. You can still preview edits and copy the formatted JSON.
@@ -1657,7 +1820,7 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                   )}
 
                   {usingFallback && user && (
-                    <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 flex items-center gap-2 text-xs text-amber-300">
+                    <div className="rounded-xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] px-3.5 py-2.5 flex items-center gap-2 text-xs text-[var(--tone-amber)]">
                       <AlertTriangle className="w-4 h-4 shrink-0" />
                       <span>
                         Viewing offline sample questions — cloud save is disabled until Supabase reconnects.
@@ -1666,38 +1829,38 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                   )}
 
                   {autoFixNotice && (
-                    <div className="rounded-lg bg-violet-500/10 border border-violet-500/30 px-3.5 py-2 text-xs text-violet-200">
+                    <div className="rounded-xl bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] px-3.5 py-2.5 text-xs text-[var(--tone-violet)]">
                       {autoFixNotice}
                     </div>
                   )}
 
                   {saveSourceError && (
-                    <div className="rounded-lg bg-rose-500/10 border border-rose-500/30 px-3.5 py-2 text-xs text-rose-300 font-mono">
+                    <div className="rounded-xl bg-[var(--tone-rose-soft)] border border-[var(--tone-rose-border)] px-3.5 py-2.5 text-xs text-[var(--tone-rose)] font-mono">
                       {saveSourceError}
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-[0.15em] text-slate-400 mb-1.5">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                       Question Source
                     </label>
                     <textarea
                       value={rawQuestion}
                       onChange={(e) => setRawQuestion(e.target.value)}
                       rows={5}
-                      className="w-full rounded-xl bg-[#0c121e] border border-slate-800 p-3.5 font-mono text-xs text-slate-200 focus:outline-none focus:border-amber-500/70 resize-y"
+                      className="glass-input w-full rounded-xl p-3.5 font-mono text-base sm:text-sm resize-y"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-mono uppercase tracking-[0.15em] text-slate-400 mb-1.5">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                       Solution Source
                     </label>
                     <textarea
                       value={rawSolution}
                       onChange={(e) => setRawSolution(e.target.value)}
                       rows={6}
-                      className="w-full rounded-xl bg-[#0c121e] border border-slate-800 p-3.5 font-mono text-xs text-slate-200 focus:outline-none focus:border-amber-500/70 resize-y"
+                      className="glass-input w-full rounded-xl p-3.5 font-mono text-base sm:text-sm resize-y"
                     />
                   </div>
 
@@ -1705,27 +1868,24 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                     <Button
                       type="button"
                       variant={saveSourceStatus === 'saved' ? 'emerald' : 'primary'}
+                      size="lg"
                       onClick={() => void handleSaveSource()}
                       disabled={!user || usingFallback || savingSource || !isOnline}
-                      className={cn(
-                        'w-full uppercase tracking-wider',
-                        saveSourceStatus !== 'saved' &&
-                          'bg-amber-600 hover:bg-amber-500 border-amber-500/50'
-                      )}
+                      className="w-full min-h-[44px]"
                     >
                       {savingSource ? (
                         <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="w-4 h-4 animate-spin" />
                           Saving to Cloud...
                         </>
                       ) : saveSourceStatus === 'saved' ? (
                         <>
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className="w-4 h-4" />
                           Saved to Cloud
                         </>
                       ) : (
                         <>
-                          <Cloud className="w-3.5 h-3.5" />
+                          <Cloud className="w-4 h-4" />
                           Save Updates
                         </>
                       )}
@@ -1734,17 +1894,18 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
                     <Button
                       type="button"
                       variant="secondary"
+                      size="lg"
                       onClick={() => void handleCopyJson()}
-                      className="w-full uppercase tracking-wider"
+                      className="w-full min-h-[44px]"
                     >
                       {copiedJson ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <Check className="w-4 h-4 text-[var(--tone-emerald)]" />
                           JSON Copied
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="w-4 h-4" />
                           Copy JSON
                         </>
                       )}
@@ -1754,7 +1915,7 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
               )}
 
               {/* Keyboard hint footer */}
-              <div className="pt-2 border-t border-slate-800/70 flex items-center justify-between text-[10px] font-mono text-slate-500">
+              <div className="hidden sm:flex pt-3 border-t border-[var(--border-subtle)] items-center justify-between text-xs text-[var(--text-muted)]">
                 <span>Use Left / Right arrows to browse filtered list</span>
                 <span>ESC to close</span>
               </div>
@@ -1772,25 +1933,28 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
           aria-label="Configure Gemini API Key"
         >
           <div
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            className="absolute inset-0 bg-[var(--bg-overlay)] backdrop-blur-md"
             onClick={() => setApiKeyModalOpen(false)}
           />
-          <Panel accent="sky" className="relative w-full max-w-md z-10">
+          <Panel elevated accent="accent" className="relative w-full max-w-md z-10">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-100 flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-sky-400" />
+              <h3 className="font-editorial text-lg font-medium text-[var(--text-primary)] flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[var(--accent)]" />
                 Gemini API Key
               </h3>
               <button
                 type="button"
                 onClick={() => setApiKeyModalOpen(false)}
-                className="text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Close API key modal"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Stored strictly in your browser&apos;s <code className="font-mono text-sky-400">localStorage</code> for the AI Quant Tutor and LaTeX Auto-Fixer. Leave empty to clear.
+            <p className="text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
+              Stored strictly in your browser&apos;s{' '}
+              <code className="font-mono text-[var(--accent)]">localStorage</code> for the AI Quant
+              Tutor and LaTeX Auto-Fixer. Leave empty to clear.
             </p>
             <input
               type="password"
@@ -1801,18 +1965,25 @@ Return ONLY a valid JSON object with no markdown formatting (no \`\`\`json block
               }}
               placeholder="AIza..."
               autoFocus
-              className="w-full rounded-lg bg-[#06090f] border border-slate-700 px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 mb-4"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 min-h-[44px] font-mono text-base sm:text-sm mb-4"
             />
             <div className="flex justify-end gap-2">
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="lg"
                 onClick={() => setApiKeyModalOpen(false)}
+                className="min-h-[44px]"
               >
                 Cancel
               </Button>
-              <Button type="button" variant="primary" size="sm" onClick={saveApiKey}>
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                onClick={saveApiKey}
+                className="min-h-[44px]"
+              >
                 Save Key
               </Button>
             </div>

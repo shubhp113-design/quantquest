@@ -23,91 +23,94 @@ import {
   getLocalProgressKey,
   readSyncQueue,
 } from '@/lib/offlineSync';
-import { Panel, MetricTile, Badge, Button, PageHeader } from '@/components/ui/Primitives';
+import { Panel, MetricTile, Badge, Button } from '@/components/ui/Primitives';
 import { cn } from '@/lib/cn';
 
-const MODULES = [
+type ModuleTone = 'violet' | 'sky' | 'accent' | 'rose' | 'amber' | 'emerald';
+
+interface HubModule {
+  to: string;
+  title: string;
+  description: string;
+  icon: typeof BookOpen;
+  tone: ModuleTone;
+  cta: string;
+  stat: string;
+}
+
+const TONE_ICON_STYLES: Record<ModuleTone, string> = {
+  violet: 'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)] text-[var(--tone-violet)]',
+  sky: 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]',
+  accent: 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]',
+  rose: 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]',
+  amber: 'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]',
+  emerald: 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)]',
+};
+
+const MODULES: HubModule[] = [
   {
     to: '/questions',
-    code: 'QBK-01',
     title: 'Question Bank',
     description:
-      '1,769 probability, calculus, expected value & quant brainteasers cached offline with KaTeX rendering, mastery tracking, and Gemini AI Tutor.',
+      '1,769 probability, calculus, expected value & quant brainteasers cached offline with KaTeX rendering and AI Tutor.',
     icon: BookOpen,
-    accent: 'violet' as const,
-    iconBg: 'bg-violet-500/15 border-violet-500/30 text-violet-400',
-    hoverBorder: 'hover:border-violet-500/50',
-    cta: 'Open Bank',
-    stat: '1,769 Offline',
+    tone: 'violet',
+    cta: 'Open bank',
+    stat: '1,769 offline',
   },
   {
     to: '/tracks',
-    code: 'TRK-02',
     title: 'Company Tracks',
     description:
-      '2,700+ targeted assessment problems across Da Vinci, Mako, Maven & Susquehanna (SIG QE & PSA) with full solutions.',
+      'Targeted assessment sets for Da Vinci, Mako, Maven & Susquehanna (SIG QE & PSA) with full walkthroughs.',
     icon: Building2,
-    accent: 'sky' as const,
-    iconBg: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400',
-    hoverBorder: 'hover:border-indigo-500/50',
-    cta: 'Select Firm',
-    stat: '5 Tracks',
+    tone: 'sky',
+    cta: 'Browse firms',
+    stat: '5 tracks',
   },
   {
     to: '/math-lab',
-    code: 'MTH-03',
     title: 'Execution Math',
     description:
-      'Adaptive Lv. 1–100 progression with cognitive-load scoring & weakness targeting, plus Classic Drills and Bot Race.',
+      'Adaptive Lv. 1–100 progression with weakness targeting, classic timed drills, and head-to-head Bot Race.',
     icon: Calculator,
-    accent: 'sky' as const,
-    iconBg: 'bg-sky-500/15 border-sky-500/30 text-sky-400',
-    hoverBorder: 'hover:border-sky-500/50',
-    cta: 'Launch Drill',
+    tone: 'accent',
+    cta: 'Start drill',
     stat: 'Adaptive + Bot',
   },
   {
     to: '/sequence-lab',
-    code: 'SEQ-04',
     title: 'Pattern Recognition',
     description:
-      'Numerical and alphabetical sequence prediction lab covering arithmetic, primes, Fibonacci, mixed ops, and real-world series.',
+      'Numerical and alphabetical sequence lab spanning arithmetic, primes, Fibonacci, mixed ops, and real series.',
     icon: Binary,
-    accent: 'rose' as const,
-    iconBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-    hoverBorder: 'hover:border-rose-500/50',
-    cta: 'Launch Lab',
+    tone: 'rose',
+    cta: 'Open lab',
     stat: 'Open & MCQ',
   },
   {
     to: '/zap-n',
-    code: 'ZAP-05',
     title: 'Zap-N Suite',
     description:
-      'Complete 9-game cognitive gauntlet testing risk calibration, spatial planning, working memory, switching, and reaction timing.',
+      'Nine cognitive drills covering risk calibration, spatial planning, working memory, switching, and reaction speed.',
     icon: Zap,
-    accent: 'amber' as const,
-    iconBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-    hoverBorder: 'hover:border-amber-500/50',
-    cta: 'Enter Battery',
-    stat: '9 Games',
+    tone: 'amber',
+    cta: 'Play suite',
+    stat: '9 games',
   },
   {
     to: '/market',
-    code: 'MKT-06',
     title: 'Market Making Desk',
     description:
-      'EV & spread-execution simulations with hidden dice/cards, stochastic market events, inventory sizing, and PnL verification.',
+      'EV & spread-execution simulations with hidden dice or cards, market events, sizing, and PnL verification.',
     icon: CandlestickChart,
-    accent: 'emerald' as const,
-    iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-    hoverBorder: 'hover:border-emerald-500/50',
-    cta: 'Open Desk',
+    tone: 'emerald',
+    cta: 'Open desk',
     stat: 'Dice & Cards',
   },
 ];
 
-const MONTH_NAMES = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function HubPage() {
   const { user, isGuest } = useAuth();
@@ -117,8 +120,21 @@ export function HubPage() {
   const [checkingIn, setCheckingIn] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [solvedCount, setSolvedCount] = useState<number>(0);
+  const [revisitCount, setRevisitCount] = useState<number>(0);
 
   const todayStr = getTodayDateString();
+
+  const { greeting, formattedDate } = useMemo(() => {
+    const now = new Date();
+    const hour = now.getHours();
+    const g = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const d = new Intl.DateTimeFormat(undefined, {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    }).format(now);
+    return { greeting: g, formattedDate: d };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -129,10 +145,12 @@ export function HubPage() {
 
       // Instant local-first load (works 100% offline)
       const localAct = readLocalJSON<Record<string, boolean>>(actKey, {});
-      const localProg = readLocalJSON<Record<string, { solved?: boolean }>>(progKey, {});
+      const localProg = readLocalJSON<Record<string, { solved?: boolean; revisit?: boolean }>>(progKey, {});
       if (!active) return;
       setActivityMap(localAct);
-      setSolvedCount(Object.values(localProg).filter((p) => p.solved).length);
+      const localEntries = Object.values(localProg);
+      setSolvedCount(localEntries.filter((p) => p.solved).length);
+      setRevisitCount(localEntries.filter((p) => p.revisit).length);
 
       if (!user || !isOnline) return;
 
@@ -179,7 +197,9 @@ export function HubPage() {
               };
             }
           }
-          setSolvedCount(Object.values(mergedProg).filter((p) => p.solved).length);
+          const mergedEntries = Object.values(mergedProg);
+          setSolvedCount(mergedEntries.filter((p) => p.solved).length);
+          setRevisitCount(mergedEntries.filter((p) => p.revisit).length);
           writeLocalJSON(progKey, mergedProg);
         }
       } catch {
@@ -263,40 +283,86 @@ export function HubPage() {
 
   const hubBadge = !isOnline
     ? pendingSyncCount > 0
-      ? `Offline · ${pendingSyncCount} Queued`
-      : 'Offline Ready'
+      ? `Offline · ${pendingSyncCount} queued`
+      : 'Offline ready'
     : user
-      ? 'Cloud Sync Active'
+      ? 'Cloud sync active'
       : isGuest
-        ? 'Local Offline Mode'
-        : 'Terminal';
+        ? 'Local offline mode'
+        : 'Workspace';
+
+  const checkInButtonContent = checkedInToday ? (
+    <>
+      <CheckCircle2 className="w-4 h-4 shrink-0" />
+      <span>Checked in today</span>
+    </>
+  ) : checkingIn ? (
+    <span>Logging check-in...</span>
+  ) : (
+    <>
+      <Flame className="w-4 h-4 shrink-0" />
+      <span>Log daily check-in</span>
+    </>
+  );
 
   return (
     <div>
-      <PageHeader
-        title="QUANT"
-        accentWord="DESK"
-        subtitle="Institutional quantitative trading & interview preparation terminal"
-        badge={hubBadge}
-        badgeTone={isOnline && user ? 'emerald' : 'amber'}
-      />
+      {/* Calm Claude-style editorial welcome header */}
+      <header className="mb-6 pb-5 border-b border-[var(--border-subtle)] flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
+            <Badge tone={isOnline && user ? 'emerald' : 'amber'}>{hubBadge}</Badge>
+            <span className="text-xs font-medium text-[var(--text-muted)]">{formattedDate}</span>
+          </div>
+          <h1 className="font-editorial text-3xl sm:text-[2.15rem] font-medium tracking-[-0.02em] leading-[1.15] text-[var(--text-primary)]">
+            {greeting}
+            <span className="text-[var(--accent)]">.</span>
+          </h1>
+          <p className="mt-1.5 text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+            Your offline-first quant workspace — review probability problems, sharpen mental math, or run market-making drills.
+          </p>
+        </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+        {/* Prominent above-the-fold Check-In CTA on mobile & tablet */}
+        <div className="xl:hidden w-full sm:w-auto shrink-0">
+          <Button
+            type="button"
+            variant={checkedInToday ? 'secondary' : 'primary'}
+            size="lg"
+            className={cn(
+              'w-full sm:w-auto min-h-[44px]',
+              checkedInToday &&
+                'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)] disabled:opacity-90'
+            )}
+            disabled={checkedInToday || checkingIn}
+            onClick={handleCheckIn}
+          >
+            {checkInButtonContent}
+          </Button>
+        </div>
+      </header>
+
+      {/* Streamlined 3-tile KPI strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
         <MetricTile
           label="Active Streak"
           value={streak}
-          sublabel={streak === 1 ? 'DAY' : 'DAYS'}
+          sublabel={streak === 1 ? 'day' : 'days'}
           tone={streak > 0 ? 'amber' : 'default'}
+          className="col-span-2 sm:col-span-1"
         />
-        <MetricTile label="Total Active Days" value={totalDays} sublabel="LOGGED" tone="sky" />
         <MetricTile
           label="Bank Solved"
           value={solvedCount}
-          sublabel="PROBLEMS"
+          sublabel={revisitCount > 0 ? `${revisitCount} to revisit` : 'problems'}
           tone="violet"
         />
-        <MetricTile label="Training Modules" value={6} sublabel="20 SUB-DRILLS" tone="emerald" />
+        <MetricTile
+          label="Active Days"
+          value={totalDays}
+          sublabel="logged"
+          tone="emerald"
+        />
       </div>
 
       {/* Main Grid */}
@@ -309,81 +375,77 @@ export function HubPage() {
               <Link
                 key={mod.to}
                 to={mod.to}
-                className={cn(
-                  'group relative rounded-xl bg-[#0c121e] border border-slate-800/90 p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0f1727]',
-                  mod.hoverBorder
-                )}
+                className="group relative rounded-2xl glass-surface p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-[0.99]"
               >
                 <div>
-                  <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-start justify-between gap-3 mb-4">
                     <div
                       className={cn(
-                        'w-10 h-10 rounded-lg border flex items-center justify-center transition-transform group-hover:scale-105',
-                        mod.iconBg
+                        'w-10 h-10 rounded-xl border flex items-center justify-center transition-transform duration-200 group-hover:scale-105',
+                        TONE_ICON_STYLES[mod.tone]
                       )}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={mod.accent}>{mod.stat}</Badge>
-                      <span className="font-mono text-[10px] text-slate-600">{mod.code}</span>
-                    </div>
+                    <Badge tone={mod.tone}>{mod.stat}</Badge>
                   </div>
 
-                  <h2 className="text-lg font-bold text-slate-100 tracking-tight mb-1.5 group-hover:text-white">
+                  <h2 className="font-editorial text-xl font-medium text-[var(--text-primary)] tracking-[-0.01em] mb-1.5">
                     {mod.title}
                   </h2>
-                  <p className="text-xs leading-relaxed text-slate-400 mb-5">{mod.description}</p>
+                  <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] mb-5">
+                    {mod.description}
+                  </p>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-800/70">
-                  <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400 group-hover:text-slate-100 transition-colors">
+                <div className="flex items-center justify-between pt-3.5 border-t border-[var(--border-subtle)]">
+                  <span className="text-xs font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors">
                     {mod.cta}
                   </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                  <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                 </div>
               </Link>
             );
           })}
         </div>
 
-        {/* Consistency Log Sidebar */}
+        {/* Daily Streak & Suggested Session Sidebar */}
         <div className="xl:col-span-4 space-y-4">
-          <Panel accent="sky">
-            <div className="flex items-center justify-between mb-5">
+          <Panel accent="accent">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200 flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-amber-400" />
-                  Consistency Log
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-[var(--tone-amber)]" />
+                  Daily Streak
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Daily check-in & streak telemetry
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Daily practice log
                 </p>
               </div>
-              <div className="flex items-center gap-1 rounded-lg bg-[#06090f] border border-slate-800 px-1.5 py-1">
+              <div className="flex items-center rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-0.5">
                 <button
                   type="button"
                   onClick={() => setViewDate(new Date(year, month - 1, 1))}
-                  className="p-1 text-slate-500 hover:text-slate-200 cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                   aria-label="Previous month"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="font-mono text-[11px] font-bold text-sky-400 w-18 text-center">
+                <span className="font-mono text-xs font-medium text-[var(--text-primary)] min-w-[72px] text-center px-1">
                   {MONTH_NAMES[month]} {year}
                 </span>
                 <button
                   type="button"
                   onClick={() => setViewDate(new Date(year, month + 1, 1))}
-                  className="p-1 text-slate-500 hover:text-slate-200 cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
                   aria-label="Next month"
                 >
-                  <ChevronRight className="w-3.5 h-3.5" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 mb-2 text-center font-mono text-[10px] font-semibold text-slate-600">
+            <div className="grid grid-cols-7 gap-1.5 mb-2 text-center font-mono text-[11px] font-medium text-[var(--text-muted)]">
               {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
                 <div key={i}>{d}</div>
               ))}
@@ -403,12 +465,12 @@ export function HubPage() {
                   <div
                     key={key}
                     className={cn(
-                      'aspect-square rounded-md flex items-center justify-center font-mono text-[11px] font-semibold transition-all border',
+                      'aspect-square rounded-lg flex items-center justify-center font-mono text-xs font-medium transition-colors border',
                       active
-                        ? 'bg-sky-600 border-sky-400/70 text-white shadow-[0_0_12px_rgba(56,189,248,0.3)]'
+                        ? 'bg-[var(--accent)] border-[var(--accent-border)] text-[var(--accent-fg)] shadow-sm'
                         : isToday
-                          ? 'bg-slate-800/80 border-sky-500/50 text-sky-300'
-                          : 'bg-[#06090f]/80 border-slate-800/70 text-slate-500'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)] font-semibold'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-muted)]'
                     )}
                   >
                     {day}
@@ -418,46 +480,41 @@ export function HubPage() {
             </div>
 
             {syncError && (
-              <p className="mb-3 text-[11px] text-rose-400 font-mono">Sync error: {syncError}</p>
+              <p className="mb-3 text-xs text-[var(--tone-rose)] font-mono">Sync error: {syncError}</p>
             )}
 
             <Button
               type="button"
-              variant={checkedInToday ? 'emerald' : 'primary'}
+              variant={checkedInToday ? 'secondary' : 'primary'}
               size="lg"
-              className="w-full"
+              className={cn(
+                'w-full min-h-[44px]',
+                checkedInToday &&
+                  'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)] disabled:opacity-90'
+              )}
               disabled={checkedInToday || checkingIn}
               onClick={handleCheckIn}
             >
-              {checkedInToday ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  Checked In Today
-                </>
-              ) : checkingIn ? (
-                'Logging Session...'
-              ) : (
-                'Log Daily Check-In'
-              )}
+              {checkInButtonContent}
             </Button>
           </Panel>
 
-          <Panel className="bg-[#090f1a]">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500 mb-2">
-              Quick Protocol
-            </div>
-            <ul className="space-y-2 text-xs text-slate-400">
-              <li className="flex items-start gap-2">
-                <span className="font-mono text-sky-400">01</span>
-                <span>Warm up with 60s of Execution Math &amp; Pattern Lab.</span>
+          <Panel>
+            <h3 className="text-xs font-semibold text-[var(--text-primary)] mb-3">
+              Suggested Session
+            </h3>
+            <ul className="space-y-2.5 text-[13px] text-[var(--text-secondary)] leading-relaxed">
+              <li className="flex items-start gap-2.5">
+                <span className="font-mono text-xs font-medium text-[var(--accent)] pt-0.5">1.</span>
+                <span>Warm up with 60s of Execution Math &amp; Pattern Recognition.</span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="font-mono text-emerald-400">02</span>
-                <span>Run 10 rounds on the Market Making Desk with PnL Verification on.</span>
+              <li className="flex items-start gap-2.5">
+                <span className="font-mono text-xs font-medium text-[var(--tone-emerald)] pt-0.5">2.</span>
+                <span>Run 10 rounds on the Market Making Desk with PnL verification on.</span>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="font-mono text-violet-400">03</span>
-                <span>Solve 3–5 unseen problems from the Question Bank or Company Tracks.</span>
+              <li className="flex items-start gap-2.5">
+                <span className="font-mono text-xs font-medium text-[var(--tone-violet)] pt-0.5">3.</span>
+                <span>Work through 3–5 unseen problems from Question Bank or Company Tracks.</span>
               </li>
             </ul>
           </Panel>
