@@ -10,6 +10,7 @@ import {
   Settings2,
   ShieldCheck,
   ShieldAlert,
+  ArrowLeft,
   ArrowRight,
   EyeOff,
   CheckCircle2,
@@ -27,6 +28,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { readLocalJSON, writeLocalJSON, saveGameScore } from '@/lib/storage';
 import { Panel, Badge, Button, MetricTile, PageHeader } from '@/components/ui/Primitives';
 import { cn } from '@/lib/cn';
@@ -238,17 +240,22 @@ function EquityTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload;
   return (
-    <div className="rounded-lg bg-[#06090f] border border-slate-700/90 px-3 py-2 text-xs font-mono shadow-xl">
-      <div className="text-slate-400 font-semibold mb-1">{pt.label}</div>
-      <div className="text-slate-100">
-        Balance: <span className="font-bold text-sky-400">${pt.balance.toFixed(2)}</span>
+    <div className="glass-modal rounded-xl px-3 py-2 text-xs font-mono">
+      <div className="text-[var(--text-muted)] font-semibold mb-1">{pt.label}</div>
+      <div className="text-[var(--text-primary)]">
+        Balance:{' '}
+        <span className="font-bold text-[var(--tone-sky)]">${pt.balance.toFixed(2)}</span>
       </div>
       {pt.round > 0 && (
-        <div className="text-slate-400 mt-0.5">
+        <div className="text-[var(--text-secondary)] mt-0.5">
           {pt.action} •{' '}
           <span
             className={
-              pt.pnl > 0 ? 'text-emerald-400' : pt.pnl < 0 ? 'text-rose-400' : 'text-slate-400'
+              pt.pnl > 0
+                ? 'text-[var(--tone-emerald)]'
+                : pt.pnl < 0
+                  ? 'text-[var(--tone-rose)]'
+                  : 'text-[var(--text-muted)]'
             }
           >
             {formatSigned(pt.pnl)}
@@ -271,21 +278,26 @@ function ToggleSwitch({
   sublabel?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-1.5">
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="w-full min-h-[48px] flex items-center justify-between gap-4 rounded-xl px-2 py-2 text-left hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+    >
       <div>
-        <div className="text-xs font-semibold text-slate-200">{label}</div>
-        {sublabel && <div className="text-[11px] text-slate-500 mt-0.5">{sublabel}</div>}
+        <div className="text-xs font-semibold text-[var(--text-primary)]">{label}</div>
+        {sublabel && (
+          <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{sublabel}</div>
+        )}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
+      <span
+        aria-hidden="true"
         className={cn(
-          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer',
+          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors',
           checked
             ? 'bg-emerald-600 border-emerald-500/70'
-            : 'bg-slate-800 border-slate-700'
+            : 'bg-[var(--bg-inset)] border-[var(--border-strong)]'
         )}
       >
         <span
@@ -294,13 +306,14 @@ function ToggleSwitch({
             checked ? 'translate-x-5.5' : 'translate-x-1'
           )}
         />
-      </button>
-    </div>
+      </span>
+    </button>
   );
 }
 
 export function MarketCardsPage() {
   const { user } = useAuth();
+  const { isDark, theme } = useTheme();
 
   const [config, setConfig] = useState<CardsConfig>(loadSavedConfig);
   const [briefingOpen, setBriefingOpen] = useState(false);
@@ -628,7 +641,7 @@ export function MarketCardsPage() {
 
       const parsedUnits = parseInt(unitsInput, 10);
       if (!Number.isFinite(parsedUnits) || parsedUnits < 1) {
-        setErrorMsg('ENTER VALID UNITS (>= 1)');
+        setErrorMsg('Enter valid units (>= 1)');
         return;
       }
 
@@ -637,13 +650,13 @@ export function MarketCardsPage() {
 
       if (type === 'buy') {
         if (parsedUnits * q.ask > bal) {
-          setErrorMsg('INSUFFICIENT FUNDS — ORDER REJECTED (PASSED)');
+          setErrorMsg('Insufficient funds — order rejected (passed)');
           resolveRoundInternal('pass', 0, 'INSUFFICIENT FUNDS');
           return;
         }
       } else if (type === 'sell') {
         if (bal < 0) {
-          setErrorMsg('BANKRUPT — SHORT ORDER REJECTED (PASSED)');
+          setErrorMsg('Negative balance — short rejected (passed)');
           resolveRoundInternal('pass', 0, 'BANKRUPT');
           return;
         }
@@ -801,23 +814,23 @@ export function MarketCardsPage() {
         <PageHeader
           title="Market Making"
           accentWord="Cards"
-          accentColor="text-sky-400"
+          accentColor="text-[var(--tone-sky)]"
           subtitle="Trade hidden cards valued 2–14 with suit-specific shocks, face cards, and variance spreads"
-          badge="SIM-02 • Starting Capital $500"
+          badge="Starting Capital $500"
           badgeTone="sky"
           backTo="/market"
           backLabel="Trading Desk"
         />
 
         <Panel accent="sky" className="mb-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-7 sm:gap-8">
             {/* Left Column */}
             <div className="space-y-6">
               <div>
-                <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 mb-3">
+                <div className="text-xs font-medium text-[var(--text-muted)] mb-3">
                   Difficulty Preset
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {(['easy', 'medium', 'hard', 'custom'] as const).map((level) => {
                     const active = config.difficulty === level;
                     return (
@@ -832,14 +845,14 @@ export function MarketCardsPage() {
                           }
                         }}
                         className={cn(
-                          'rounded-lg border px-3.5 py-2.5 text-left transition-all cursor-pointer',
+                          'min-h-[56px] rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer',
                           active
-                            ? 'bg-sky-500/15 border-sky-500/60 text-sky-300'
-                            : 'bg-[#06090f]/70 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                            ? 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                         )}
                       >
                         <div className="text-xs font-bold uppercase tracking-wider">{level}</div>
-                        <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
                           {level === 'easy' && '3 cards • 10 rd • 15s'}
                           {level === 'medium' && '4 cards • 10 rd • 10s'}
                           {level === 'hard' && '5 cards • 20 rd • 5s • Events'}
@@ -851,8 +864,8 @@ export function MarketCardsPage() {
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-800/80 space-y-2.5">
-                <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-500 mb-1">
+              <div className="pt-4 border-t border-[var(--border-subtle)] space-y-1">
+                <div className="text-xs font-medium text-[var(--text-muted)] mb-1.5">
                   Desk Rules
                 </div>
                 <ToggleSwitch
@@ -884,11 +897,11 @@ export function MarketCardsPage() {
                 <div className="flex items-center justify-between mb-2.5">
                   <label
                     htmlFor="cards-slider-count"
-                    className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-400"
+                    className="text-xs font-medium text-[var(--text-secondary)]"
                   >
                     Number of Cards
                   </label>
-                  <span className="font-mono text-sm font-bold text-sky-400">
+                  <span className="font-mono text-sm font-bold text-[var(--tone-sky)]">
                     {config.cardCount}
                   </span>
                 </div>
@@ -902,7 +915,7 @@ export function MarketCardsPage() {
                   onChange={(e) => updateSlider('cardCount', parseInt(e.target.value, 10))}
                   className="w-full terminal-range"
                 />
-                <div className="flex justify-between text-[10px] font-mono text-slate-600 mt-1">
+                <div className="flex justify-between text-[11px] font-mono text-[var(--text-muted)] mt-1">
                   <span>1</span>
                   <span>5</span>
                   <span>10</span>
@@ -913,11 +926,11 @@ export function MarketCardsPage() {
                 <div className="flex items-center justify-between mb-2.5">
                   <label
                     htmlFor="cards-slider-rounds"
-                    className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-400"
+                    className="text-xs font-medium text-[var(--text-secondary)]"
                   >
                     Number of Rounds
                   </label>
-                  <span className="font-mono text-sm font-bold text-sky-400">
+                  <span className="font-mono text-sm font-bold text-[var(--tone-sky)]">
                     {config.rounds}
                   </span>
                 </div>
@@ -931,7 +944,7 @@ export function MarketCardsPage() {
                   onChange={(e) => updateSlider('rounds', parseInt(e.target.value, 10))}
                   className="w-full terminal-range"
                 />
-                <div className="flex justify-between text-[10px] font-mono text-slate-600 mt-1">
+                <div className="flex justify-between text-[11px] font-mono text-[var(--text-muted)] mt-1">
                   <span>5</span>
                   <span>25</span>
                   <span>50</span>
@@ -942,11 +955,11 @@ export function MarketCardsPage() {
                 <div className="flex items-center justify-between mb-2.5">
                   <label
                     htmlFor="cards-slider-time"
-                    className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-400"
+                    className="text-xs font-medium text-[var(--text-secondary)]"
                   >
                     Time to Answer
                   </label>
-                  <span className="font-mono text-sm font-bold text-sky-400">
+                  <span className="font-mono text-sm font-bold text-[var(--tone-sky)]">
                     {config.roundDuration}s
                   </span>
                 </div>
@@ -960,25 +973,27 @@ export function MarketCardsPage() {
                   onChange={(e) => updateSlider('roundDuration', parseInt(e.target.value, 10))}
                   className="w-full terminal-range"
                 />
-                <div className="flex justify-between text-[10px] font-mono text-slate-600 mt-1">
+                <div className="flex justify-between text-[11px] font-mono text-[var(--text-muted)] mt-1">
                   <span>3s</span>
                   <span>15s</span>
                   <span>30s</span>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#06090f]/80 border border-slate-800/80 p-3.5 text-[11px] font-mono text-slate-400 space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Card Valuation</span>
-                  <span className="text-slate-200 font-semibold">2–10, J=11, Q=12, K=13, A=14</span>
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3.5 text-xs font-mono text-[var(--text-secondary)] space-y-1.5">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--text-muted)]">Card Valuation</span>
+                  <span className="text-[var(--text-primary)] font-semibold text-right">
+                    2–10, J=11, Q=12, K=13, A=14
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Standard Card EV</span>
-                  <span className="text-slate-200 font-semibold">8.00 / card</span>
+                  <span className="text-[var(--text-muted)]">Standard Card EV</span>
+                  <span className="text-[var(--text-primary)] font-semibold">8.00 / card</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Expected Round Mid</span>
-                  <span className="text-sky-400 font-semibold">
+                  <span className="text-[var(--text-muted)]">Expected Round Mid</span>
+                  <span className="text-[var(--tone-sky)] font-semibold">
                     {(config.cardCount * 8).toFixed(1)}
                   </span>
                 </div>
@@ -986,17 +1001,17 @@ export function MarketCardsPage() {
             </div>
           </div>
 
-          <div className="mt-7 pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-xs text-slate-500 font-mono">
-              Shortcuts in session: <span className="text-slate-300">B</span> Buy •{' '}
-              <span className="text-slate-300">S</span> Sell •{' '}
-              <span className="text-slate-300">P</span> Pass
+          <div className="mt-7 pt-5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="hidden sm:block text-xs text-[var(--text-muted)] font-mono">
+              Shortcuts in session: <span className="text-[var(--text-primary)]">B</span> Buy •{' '}
+              <span className="text-[var(--text-primary)]">S</span> Sell •{' '}
+              <span className="text-[var(--text-primary)]">P</span> Pass
             </div>
             <Button
               type="button"
               variant="emerald"
               size="lg"
-              className="w-full sm:w-auto px-8"
+              className="w-full sm:w-auto px-8 min-h-[48px]"
               onClick={() => startSession()}
             >
               <Play className="w-4 h-4" />
@@ -1010,106 +1025,109 @@ export function MarketCardsPage() {
           <button
             type="button"
             onClick={() => setBriefingOpen((v) => !v)}
-            className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-800/30 transition-colors cursor-pointer"
+            className="w-full min-h-[52px] px-5 py-4 flex items-center justify-between text-left hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <BookOpen className="w-4 h-4 text-sky-400" />
-              <span className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
-                Mission Briefing &amp; Card EV Reference
+              <BookOpen className="w-4 h-4 text-[var(--tone-sky)]" />
+              <span className="text-sm font-medium text-[var(--text-primary)]">
+                Rules &amp; Card EV Reference
               </span>
             </div>
             {briefingOpen ? (
-              <ChevronUp className="w-4 h-4 text-slate-400" />
+              <ChevronUp className="w-4 h-4 text-[var(--text-muted)]" />
             ) : (
-              <ChevronDown className="w-4 h-4 text-slate-400" />
+              <ChevronDown className="w-4 h-4 text-[var(--text-muted)]" />
             )}
           </button>
 
           {briefingOpen && (
-            <div className="px-5 pb-6 pt-2 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-400 leading-relaxed">
+            <div className="px-5 pb-6 pt-3 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-200 mb-1.5">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                     Card Values (2–14)
                   </h4>
                   <p className="mb-2">
                     Each card is drawn uniformly across values 2–14 and four suits (Red{' '}
-                    <span className="text-rose-400">♥ ♦</span>, Black{' '}
-                    <span className="text-slate-200">♣ ♠</span>). Standard single-card EV is{' '}
-                    <span className="font-mono text-slate-200">104 / 13 = 8.00</span>.
+                    <span className="text-[var(--tone-rose)]">♥ ♦</span>, Black{' '}
+                    <span className="text-[var(--text-primary)]">♣ ♠</span>). Standard single-card
+                    EV is <span className="font-mono text-[var(--text-primary)]">104 / 13 = 8.00</span>.
                   </p>
                   <div className="grid grid-cols-3 gap-1.5 font-mono text-[11px] text-center">
-                    <div className="rounded bg-[#06090f] border border-slate-800 py-1.5 text-slate-300">
+                    <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] py-1.5 text-[var(--text-primary)]">
                       2–10: Face
                     </div>
-                    <div className="rounded bg-[#06090f] border border-slate-800 py-1.5 text-slate-300">
+                    <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] py-1.5 text-[var(--text-primary)]">
                       J = 11 • Q = 12
                     </div>
-                    <div className="rounded bg-[#06090f] border border-slate-800 py-1.5 text-slate-300">
+                    <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] py-1.5 text-[var(--text-primary)]">
                       K = 13 • A = 14
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-200 mb-1">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1">
                     Market Maker Quote &amp; Valid Orders
                   </h4>
                   <ul className="space-y-1 list-disc pl-4">
                     <li>
-                      <strong className="text-rose-400">Bid (X):</strong> Price to Sell (short) at.
+                      <strong className="text-[var(--tone-rose)]">Bid (X):</strong> Price to Sell
+                      (short) at.
                     </li>
                     <li>
-                      <strong className="text-emerald-400">Ask (Y):</strong> Price to Buy (long) at.
+                      <strong className="text-[var(--tone-emerald)]">Ask (Y):</strong> Price to Buy
+                      (long) at.
                     </li>
                     <li>
-                      Starting budget is <span className="font-mono text-slate-200">$500</span>.
-                      Long trades require <span className="font-mono">Units × Ask ≤ Balance</span>;
+                      Starting budget is{' '}
+                      <span className="font-mono text-[var(--text-primary)]">$500</span>. Long
+                      trades require <span className="font-mono">Units × Ask ≤ Balance</span>;
                       short trades require non-negative balance.
                     </li>
                     <li>
                       In <strong>Verify PnL Mode</strong>, miscalculating round PnL forfeits round
-                      profit and adds a <span className="font-mono text-amber-400">$50</span>{' '}
-                      penalty.
+                      profit and adds a{' '}
+                      <span className="font-mono text-[var(--tone-amber)]">$50</span> penalty.
                     </li>
                   </ul>
                 </div>
               </div>
 
               <div>
-                <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-200 mb-1.5">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)] mb-1.5">
                   Card Market Events (When Enabled)
                 </h4>
-                <ul className="space-y-1.5 font-mono text-[11px]">
-                  <li className="flex justify-between gap-2 border-b border-slate-800/60 pb-1">
+                <ul className="space-y-1.5 font-mono text-xs">
+                  <li className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span>Only cards worth 10 or more count</span>
-                    <span className="text-sky-400">EV 4.62</span>
+                    <span className="text-[var(--tone-sky)]">EV 4.62</span>
                   </li>
-                  <li className="flex justify-between gap-2 border-b border-slate-800/60 pb-1">
+                  <li className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span>Only cards worth 7 or less count</span>
-                    <span className="text-sky-400">EV 2.08</span>
+                    <span className="text-[var(--tone-sky)]">EV 2.08</span>
                   </li>
-                  <li className="flex justify-between gap-2 border-b border-slate-800/60 pb-1">
+                  <li className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span>Only even cards count</span>
-                    <span className="text-sky-400">EV 4.31</span>
+                    <span className="text-[var(--tone-sky)]">EV 4.31</span>
                   </li>
-                  <li className="flex justify-between gap-2 border-b border-slate-800/60 pb-1">
+                  <li className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span>Only odd cards count</span>
-                    <span className="text-sky-400">EV 3.69</span>
+                    <span className="text-[var(--tone-sky)]">EV 3.69</span>
                   </li>
-                  <li className="flex justify-between gap-2 border-b border-slate-800/60 pb-1">
+                  <li className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span>
-                      Only Red Cards (<span className="text-rose-400">♥ ♦</span>) count
+                      Only Red Cards (<span className="text-[var(--tone-rose)]">♥ ♦</span>) count
                     </span>
-                    <span className="text-sky-400">EV 4.00</span>
+                    <span className="text-[var(--tone-sky)]">EV 4.00</span>
                   </li>
-                  <li className="flex justify-between gap-2 border-b border-slate-800/60 pb-1">
+                  <li className="flex justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span>Only Black Cards (♣ ♠) count</span>
-                    <span className="text-sky-400">EV 4.00</span>
+                    <span className="text-[var(--tone-sky)]">EV 4.00</span>
                   </li>
                   <li className="flex justify-between gap-2">
                     <span>Aces are worth 0 this round</span>
-                    <span className="text-sky-400">EV 6.92</span>
+                    <span className="text-[var(--tone-sky)]">EV 6.92</span>
                   </li>
                 </ul>
               </div>
@@ -1123,23 +1141,42 @@ export function MarketCardsPage() {
   // --- SUMMARY SCREEN ---
   if (phase === 'summary') {
     const isProfit = summaryStats.netPnl >= 0;
+    const chartStroke = isProfit
+      ? isDark
+        ? '#60a5fa'
+        : '#0369a1'
+      : isDark
+        ? '#fb7185'
+        : '#be123c';
+    const chartGridStroke = isDark ? 'rgba(255, 248, 236, 0.10)' : 'rgba(28, 25, 21, 0.09)';
+    const chartRefStroke = isDark ? 'rgba(255, 248, 236, 0.24)' : 'rgba(28, 25, 21, 0.22)';
+    const chartTickColor = isDark ? '#938b7e' : '#787268';
+    const chartDotStroke =
+      theme === 'glass-light'
+        ? '#f4f1ea'
+        : theme === 'claude-light'
+          ? '#faf9f5'
+          : theme === 'claude-dark'
+            ? '#1a1917'
+            : '#161513';
     return (
       <div className="max-w-6xl mx-auto">
         <PageHeader
-          title="MARKET"
-          accentWord="CLOSED"
-          accentColor={isProfit ? 'text-emerald-400' : 'text-rose-400'}
+          title="Market"
+          accentWord="Closed"
+          accentColor={isProfit ? 'text-[var(--tone-emerald)]' : 'text-[var(--tone-rose)]'}
           subtitle={`Cards Desk • ${config.difficulty.toUpperCase()} (${config.cardCount} cards, ${config.rounds} rounds, ${config.roundDuration}s)`}
           badge={isProfit ? 'Session Profitable' : 'Session Drawdown'}
           badgeTone={isProfit ? 'emerald' : 'rose'}
           backTo="/market"
           backLabel="Trading Desk"
           actions={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Button
                 type="button"
                 variant="secondary"
                 size="md"
+                className="min-h-[44px]"
                 onClick={() => setPhase('config')}
               >
                 <Settings2 className="w-3.5 h-3.5" />
@@ -1149,6 +1186,7 @@ export function MarketCardsPage() {
                 type="button"
                 variant="emerald"
                 size="md"
+                className="min-h-[44px]"
                 onClick={() => startSession()}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -1159,11 +1197,11 @@ export function MarketCardsPage() {
         />
 
         {/* KPI Row */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-6">
           <MetricTile
             label="Final Balance"
             value={`$${balance.toFixed(2)}`}
-            sublabel={`START $${STARTING_CAPITAL}`}
+            sublabel={`Start $${STARTING_CAPITAL}`}
             tone={balance >= STARTING_CAPITAL ? 'emerald' : 'rose'}
           />
           <MetricTile
@@ -1175,7 +1213,7 @@ export function MarketCardsPage() {
           <MetricTile
             label="Optimal EV Decisions"
             value={`${summaryStats.optimalPct}%`}
-            sublabel={`${summaryStats.executedCount} TRADES (${summaryStats.positiveEvPct}% +EV)`}
+            sublabel={`${summaryStats.executedCount} trades (${summaryStats.positiveEvPct}% +EV)`}
             tone={summaryStats.optimalPct >= 65 ? 'sky' : 'amber'}
           />
           <MetricTile
@@ -1191,8 +1229,8 @@ export function MarketCardsPage() {
             }
             sublabel={
               config.pnlCheck
-                ? `${summaryStats.penalties} PENALTIES`
-                : `${summaryStats.winningTrades}/${summaryStats.executedCount} GREEN`
+                ? `${summaryStats.penalties} penalties`
+                : `${summaryStats.winningTrades}/${summaryStats.executedCount} green`
             }
             tone={
               config.pnlCheck
@@ -1208,28 +1246,30 @@ export function MarketCardsPage() {
         <Panel accent={isProfit ? 'sky' : 'rose'} className="mb-6">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+              <h3 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
                 Session Equity Curve
               </h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Mark-to-settlement balance trajectory vs. $500 starting capital
               </p>
             </div>
-            <div className="flex items-center gap-3 font-mono text-[11px]">
-              <span className="text-slate-400">
+            <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+              <span className="text-[var(--text-secondary)]">
                 Realized Trade PnL:{' '}
                 <strong
                   className={
-                    summaryStats.totalTradePnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                    summaryStats.totalTradePnl >= 0
+                      ? 'text-[var(--tone-emerald)]'
+                      : 'text-[var(--tone-rose)]'
                   }
                 >
                   {formatSigned(summaryStats.totalTradePnl)}
                 </strong>
               </span>
-              <span className="text-slate-600">|</span>
-              <span className="text-slate-400">
+              <span className="text-[var(--border-strong)] hidden sm:inline">|</span>
+              <span className="text-[var(--text-secondary)]">
                 Theoretical EV:{' '}
-                <strong className="text-sky-400">
+                <strong className="text-[var(--tone-sky)]">
                   {formatSigned(summaryStats.totalExpectedPnl, 1)}
                 </strong>
               </span>
@@ -1244,133 +1284,247 @@ export function MarketCardsPage() {
               >
                 <defs>
                   <linearGradient id="cardsEquityGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="5%"
-                      stopColor={isProfit ? '#38bdf8' : '#f43f5e'}
-                      stopOpacity={0.35}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor={isProfit ? '#38bdf8' : '#f43f5e'}
-                      stopOpacity={0.02}
-                    />
+                    <stop offset="5%" stopColor={chartStroke} stopOpacity={0.32} />
+                    <stop offset="95%" stopColor={chartStroke} stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartGridStroke} vertical={false} />
                 <XAxis
                   dataKey="label"
-                  stroke="#64748b"
-                  tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                  stroke={chartTickColor}
+                  tick={{
+                    fill: chartTickColor,
+                    fontSize: 11,
+                    fontFamily: 'JetBrains Mono Variable, JetBrains Mono, monospace',
+                  }}
                   tickLine={false}
-                  axisLine={{ stroke: '#1e293b' }}
+                  axisLine={{ stroke: chartGridStroke }}
                 />
                 <YAxis
-                  stroke="#64748b"
-                  tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                  stroke={chartTickColor}
+                  tick={{
+                    fill: chartTickColor,
+                    fontSize: 11,
+                    fontFamily: 'JetBrains Mono Variable, JetBrains Mono, monospace',
+                  }}
                   tickLine={false}
-                  axisLine={{ stroke: '#1e293b' }}
+                  axisLine={{ stroke: chartGridStroke }}
                   tickFormatter={(v: number) => `$${v}`}
                   domain={['auto', 'auto']}
                 />
                 <Tooltip content={<EquityTooltip />} />
                 <ReferenceLine
                   y={STARTING_CAPITAL}
-                  stroke="#475569"
+                  stroke={chartRefStroke}
                   strokeDasharray="4 4"
                   label={{
                     value: '$500',
                     position: 'insideTopRight',
-                    fill: '#64748b',
+                    fill: chartTickColor,
                     fontSize: 10,
-                    fontFamily: 'JetBrains Mono, monospace',
+                    fontFamily: 'JetBrains Mono Variable, JetBrains Mono, monospace',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="balance"
-                  stroke={isProfit ? '#38bdf8' : '#f43f5e'}
+                  stroke={chartStroke}
                   strokeWidth={2.5}
                   fill="url(#cardsEquityGrad)"
-                  activeDot={{ r: 5, strokeWidth: 2, stroke: '#06090f' }}
+                  activeDot={{ r: 5, strokeWidth: 2, stroke: chartDotStroke }}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </Panel>
 
-        {/* Full Round-by-Round Audit Table */}
+        {/* Full Round-by-Round Audit Log */}
         <Panel>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+            <h3 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
               Round-by-Round Execution Log
             </h3>
             <Badge tone="neutral">{records.length} Rounds</Badge>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Cards */}
+          <div className="md:hidden space-y-2.5">
+            {records.map((r) => (
+              <div
+                key={r.round}
+                className="glass-surface rounded-xl p-3.5 space-y-2.5 font-mono text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-[var(--text-muted)] font-semibold">#{r.round}</span>
+                    {r.eventId !== 'normal' && (
+                      <span
+                        title={r.eventText}
+                        className="rounded-md bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] px-1.5 py-0.5 text-[10px] text-[var(--tone-violet)] uppercase"
+                      >
+                        EVT
+                      </span>
+                    )}
+                    {r.action === 'pass' ? (
+                      <span className="text-[var(--text-muted)] truncate">
+                        PASS{r.note ? ` (${r.note})` : ''}
+                      </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          'font-bold',
+                          r.action === 'buy'
+                            ? 'text-[var(--tone-emerald)]'
+                            : 'text-[var(--tone-rose)]'
+                        )}
+                      >
+                        {r.action.toUpperCase()} {r.units} @ {r.executionPrice}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={cn(
+                      'font-bold shrink-0',
+                      r.tradePnl > 0
+                        ? 'text-[var(--tone-emerald)]'
+                        : r.tradePnl < 0
+                          ? 'text-[var(--tone-rose)]'
+                          : 'text-[var(--text-muted)]'
+                    )}
+                  >
+                    {r.action === 'pass' ? '—' : formatSigned(r.tradePnl)}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-2.5 py-2">
+                  <div>
+                    <div className="text-[10px] text-[var(--text-muted)]">Quote</div>
+                    <div className="font-semibold">
+                      <span className="text-[var(--tone-rose)]">{r.bid}</span>
+                      <span className="text-[var(--text-muted)] mx-0.5">@</span>
+                      <span className="text-[var(--tone-emerald)]">{r.ask}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-[var(--text-muted)]">EV / Set</div>
+                    <div className="text-[var(--text-primary)] font-semibold">
+                      <span className="text-[var(--tone-sky)]">{r.fairValue.toFixed(1)}</span>
+                      <span className="text-[var(--text-muted)] mx-1">/</span>
+                      <span>{r.settlement}</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] text-[var(--text-muted)]">Balance</div>
+                    <div className="text-[var(--text-primary)] font-semibold">
+                      ${r.balanceAfter.toFixed(2)}
+                    </div>
+                  </div>
+                </div>
+
+                {(r.action !== 'pass' || (config.pnlCheck && r.pnlVerified !== undefined)) && (
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-[var(--text-muted)]">
+                      EV Edge:{' '}
+                      <strong
+                        className={
+                          r.expectedPnl > 0
+                            ? 'text-[var(--tone-sky)]'
+                            : r.expectedPnl < 0
+                              ? 'text-[var(--tone-amber)]'
+                              : 'text-[var(--text-muted)]'
+                        }
+                      >
+                        {r.action === 'pass' ? '—' : formatSigned(r.expectedPnl, 1)}
+                      </strong>
+                    </span>
+                    {config.pnlCheck && r.pnlVerified !== undefined && (
+                      <span>
+                        {r.pnlVerified ? (
+                          <span className="inline-flex items-center gap-1 text-[var(--tone-emerald)]">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[var(--tone-rose)]">
+                            <XCircle className="w-3.5 h-3.5" />
+                            Penalty -$50
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                  <th className="py-2.5 pr-3">Rd</th>
-                  <th className="py-2.5 pr-3">Quote</th>
-                  <th className="py-2.5 pr-3 text-right">Fair EV</th>
-                  <th className="py-2.5 pr-3">Action</th>
-                  <th className="py-2.5 pr-3 text-right">Settle</th>
-                  <th className="py-2.5 pr-3 text-right">Trade PnL</th>
-                  {config.pnlCheck && <th className="py-2.5 pr-3 text-center">Verify</th>}
-                  <th className="py-2.5 pr-3 text-right">EV Edge</th>
-                  <th className="py-2.5 text-right">Balance</th>
+                <tr className="border-b border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)]">
+                  <th className="py-2.5 pr-3 font-medium">Rd</th>
+                  <th className="py-2.5 pr-3 font-medium">Quote</th>
+                  <th className="py-2.5 pr-3 text-right font-medium">Fair EV</th>
+                  <th className="py-2.5 pr-3 font-medium">Action</th>
+                  <th className="py-2.5 pr-3 text-right font-medium">Settle</th>
+                  <th className="py-2.5 pr-3 text-right font-medium">Trade PnL</th>
+                  {config.pnlCheck && <th className="py-2.5 pr-3 text-center font-medium">Verify</th>}
+                  <th className="py-2.5 pr-3 text-right font-medium">EV Edge</th>
+                  <th className="py-2.5 text-right font-medium">Balance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono text-xs">
+              <tbody className="divide-y divide-[var(--border-subtle)] font-mono text-xs">
                 {records.map((r) => (
-                  <tr key={r.round} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-2.5 pr-3 text-slate-500">
+                  <tr key={r.round} className="hover:bg-[var(--bg-surface-hover)] transition-colors">
+                    <td className="py-2.5 pr-3 text-[var(--text-muted)]">
                       #{r.round}
                       {r.eventId !== 'normal' && (
                         <span
                           title={r.eventText}
-                          className="ml-1.5 inline-block rounded bg-violet-500/15 border border-violet-500/30 px-1 py-0.2 text-[9px] text-violet-300 uppercase"
+                          className="ml-1.5 inline-block rounded bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] px-1 py-0.2 text-[9px] text-[var(--tone-violet)] uppercase"
                         >
                           EVT
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 text-slate-300 whitespace-nowrap">
-                      <span className="text-rose-400">{r.bid}</span>
-                      <span className="text-slate-600 mx-1">@</span>
-                      <span className="text-emerald-400">{r.ask}</span>
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                      <span className="text-[var(--tone-rose)]">{r.bid}</span>
+                      <span className="text-[var(--text-muted)] mx-1">@</span>
+                      <span className="text-[var(--tone-emerald)]">{r.ask}</span>
                     </td>
-                    <td className="py-2.5 pr-3 text-right text-sky-400">
+                    <td className="py-2.5 pr-3 text-right text-[var(--tone-sky)]">
                       {r.fairValue.toFixed(1)}
                     </td>
                     <td className="py-2.5 pr-3 whitespace-nowrap">
                       {r.action === 'pass' ? (
-                        <span className="text-slate-500">
+                        <span className="text-[var(--text-muted)]">
                           PASS{r.note ? ` (${r.note})` : ''}
                         </span>
                       ) : (
                         <span
                           className={cn(
                             'font-bold',
-                            r.action === 'buy' ? 'text-emerald-400' : 'text-rose-400'
+                            r.action === 'buy'
+                              ? 'text-[var(--tone-emerald)]'
+                              : 'text-[var(--tone-rose)]'
                           )}
                         >
                           {r.action.toUpperCase()} {r.units} @ {r.executionPrice}
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 text-right text-slate-200 font-semibold">
+                    <td className="py-2.5 pr-3 text-right text-[var(--text-primary)] font-semibold">
                       {r.settlement}
                     </td>
                     <td
                       className={cn(
                         'py-2.5 pr-3 text-right font-bold',
                         r.tradePnl > 0
-                          ? 'text-emerald-400'
+                          ? 'text-[var(--tone-emerald)]'
                           : r.tradePnl < 0
-                            ? 'text-rose-400'
-                            : 'text-slate-500'
+                            ? 'text-[var(--tone-rose)]'
+                            : 'text-[var(--text-muted)]'
                       )}
                     >
                       {r.action === 'pass' ? '—' : formatSigned(r.tradePnl)}
@@ -1378,17 +1532,17 @@ export function MarketCardsPage() {
                     {config.pnlCheck && (
                       <td className="py-2.5 pr-3 text-center">
                         {r.pnlVerified === true ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 inline" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--tone-emerald)] inline" />
                         ) : r.pnlVerified === false ? (
                           <span
                             title={`Entered ${r.userReportedPnl ?? 'N/A'}, actual ${r.tradePnl}`}
-                            className="inline-flex items-center gap-1 text-rose-400 text-[10px]"
+                            className="inline-flex items-center gap-1 text-[var(--tone-rose)] text-[10px]"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             -$50
                           </span>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-[var(--text-muted)]">—</span>
                         )}
                       </td>
                     )}
@@ -1396,15 +1550,15 @@ export function MarketCardsPage() {
                       className={cn(
                         'py-2.5 pr-3 text-right',
                         r.expectedPnl > 0
-                          ? 'text-sky-400'
+                          ? 'text-[var(--tone-sky)]'
                           : r.expectedPnl < 0
-                            ? 'text-amber-400'
-                            : 'text-slate-600'
+                            ? 'text-[var(--tone-amber)]'
+                            : 'text-[var(--text-muted)]'
                       )}
                     >
                       {r.action === 'pass' ? '—' : formatSigned(r.expectedPnl, 1)}
                     </td>
-                    <td className="py-2.5 text-right text-slate-200">
+                    <td className="py-2.5 text-right text-[var(--text-primary)]">
                       ${r.balanceAfter.toFixed(2)}
                     </td>
                   </tr>
@@ -1417,62 +1571,64 @@ export function MarketCardsPage() {
     );
   }
 
+  const compactCards = cards.length > 4;
+
   // --- ACTIVE TRADING DESK ---
   return (
     <div className="max-w-6xl mx-auto">
       {/* Top HUD Bar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#0c121e] border border-slate-800/90 px-5 py-3.5">
-        <div className="flex items-center gap-4">
+      <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl glass-surface px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex items-center gap-3 sm:gap-4">
           <Link
             to="/market"
             onClick={() => clearAllTimers()}
-            className="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400 hover:text-slate-100 rounded-lg bg-slate-900 border border-slate-800 px-3 py-1.5 transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[44px] rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
           >
-            ← Desk
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Desk
           </Link>
-          <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-6 w-px bg-[var(--border-subtle)] hidden sm:block" />
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[11px] font-medium text-[var(--text-muted)]">
               Portfolio Balance
             </div>
             {config.showBalance ? (
               <div
                 className={cn(
-                  'font-mono text-2xl font-black tracking-tight tabular-nums',
+                  'font-mono text-xl sm:text-2xl font-bold tracking-tight tabular-nums',
                   balance < 0
-                    ? 'text-rose-400'
+                    ? 'text-[var(--tone-rose)]'
                     : balance > STARTING_CAPITAL
-                      ? 'text-emerald-400'
-                      : 'text-slate-50'
+                      ? 'text-[var(--tone-emerald)]'
+                      : 'text-[var(--text-primary)]'
                 )}
               >
                 ${balance.toFixed(2)}
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 font-mono text-lg font-bold text-slate-500">
+              <div className="flex items-center gap-1.5 font-mono text-base sm:text-lg font-bold text-[var(--text-muted)]">
                 <EyeOff className="w-4 h-4" />
-                HIDDEN
+                Hidden
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
-              Round
-            </div>
-            <div className="font-mono text-xl font-bold tabular-nums">
-              <span className="text-sky-400">{round}</span>
-              <span className="text-slate-600 mx-1">/</span>
-              <span className="text-slate-400">{config.rounds}</span>
+            <div className="text-[11px] font-medium text-[var(--text-muted)]">Round</div>
+            <div className="font-mono text-lg sm:text-xl font-bold tabular-nums">
+              <span className="text-[var(--tone-sky)]">{round}</span>
+              <span className="text-[var(--text-muted)] mx-1">/</span>
+              <span className="text-[var(--text-secondary)]">{config.rounds}</span>
             </div>
           </div>
 
           <Button
             type="button"
             variant="secondary"
-            size="sm"
+            size="md"
+            className="min-h-[44px]"
             onClick={() => {
               clearAllTimers();
               setPhase('config');
@@ -1486,10 +1642,11 @@ export function MarketCardsPage() {
 
       {/* Market Event Banner */}
       {currentEvent.id !== 'normal' && (
-        <div className="mb-5 rounded-xl bg-violet-500/10 border border-violet-500/35 px-5 py-3.5 flex items-center justify-center gap-3 text-violet-300 shadow-[0_0_24px_rgba(139,92,246,0.12)]">
-          <Zap className="w-4 h-4 text-violet-400 shrink-0" />
-          <span className="text-xs sm:text-sm font-bold tracking-wide uppercase">
-            Market Event: <span className="text-white">{currentEvent.text}</span>
+        <div className="mb-4 sm:mb-5 rounded-2xl bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] px-4 sm:px-5 py-3 flex items-center justify-center gap-2.5 text-[var(--tone-violet)]">
+          <Zap className="w-4 h-4 shrink-0" />
+          <span className="text-xs sm:text-sm font-semibold">
+            Market Event:{' '}
+            <span className="text-[var(--text-primary)]">{currentEvent.text}</span>
           </span>
         </div>
       )}
@@ -1499,30 +1656,30 @@ export function MarketCardsPage() {
         <div className="lg:col-span-8 flex flex-col">
           <Panel padded={false} className="relative overflow-hidden flex-1 flex flex-col">
             {/* Timer Bar */}
-            <div className="w-full h-1.5 bg-slate-800/90">
+            <div className="w-full h-1.5 bg-[var(--bg-inset)]">
               <div
                 className={cn(
                   'h-full transition-all duration-100 ease-linear',
                   timerPct < 30
-                    ? 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.6)]'
+                    ? 'bg-rose-500'
                     : timerPct < 60
-                      ? 'bg-amber-400'
-                      : 'bg-sky-500 shadow-[0_0_12px_rgba(56,189,248,0.5)]'
+                      ? 'bg-amber-500'
+                      : 'bg-sky-500'
                 )}
                 style={{ width: `${phase === 'trading' ? timerPct : 0}%` }}
               />
             </div>
 
-            <div className="p-6 flex-1 flex flex-col justify-between">
+            <div className="p-4 sm:p-6 flex-1 flex flex-col justify-between">
               {/* Subheader */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                  <Spade className="w-4 h-4 text-sky-400" />
-                  <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-slate-400">
+              <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Spade className="w-4 h-4 text-[var(--tone-sky)] shrink-0" />
+                  <span className="text-xs font-mono text-[var(--text-secondary)] truncate">
                     {config.cardCount} Card Hand (2–14)
                   </span>
                   {config.pnlCheck && (
-                    <Badge tone="amber" className="ml-1">
+                    <Badge tone="amber" className="ml-1 shrink-0">
                       <ShieldCheck className="w-2.5 h-2.5" />
                       Verify PnL
                     </Badge>
@@ -1530,27 +1687,32 @@ export function MarketCardsPage() {
                 </div>
                 <div
                   className={cn(
-                    'font-mono text-xs font-bold px-2.5 py-1 rounded-md border tabular-nums',
+                    'font-mono text-xs font-bold px-2.5 py-1 rounded-lg border tabular-nums shrink-0',
                     phase !== 'trading'
-                      ? 'bg-slate-800/80 border-slate-700 text-slate-400'
+                      ? 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-muted)]'
                       : timerPct < 30
-                        ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
+                        ? 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]'
                         : timerPct < 60
-                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                          : 'bg-sky-500/10 border-sky-500/30 text-sky-400'
+                          ? 'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]'
+                          : 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]'
                   )}
                 >
                   {phase === 'trading'
                     ? `${timeLeft.toFixed(1)}s`
                     : phase === 'verify_pnl'
-                      ? 'VERIFY PNL'
-                      : 'SETTLED'}
+                      ? 'Verify PnL'
+                      : 'Settled'}
                 </div>
               </div>
 
               {/* Playing Cards Display */}
-              <div className="py-5 flex flex-col items-center justify-center">
-                <div className="flex flex-wrap items-center justify-center gap-3.5 mb-5">
+              <div className="py-4 sm:py-5 flex flex-col items-center justify-center">
+                <div
+                  className={cn(
+                    'flex flex-wrap items-center justify-center mb-5',
+                    compactCards ? 'gap-1.5 sm:gap-3' : 'gap-2 sm:gap-3.5'
+                  )}
+                >
                   {cards.map((c, idx) => {
                     const isHiddenNow = c.hidden && !cardsRevealed;
                     const effectiveVal = currentEvent.func(c.value, c.suit);
@@ -1565,14 +1727,30 @@ export function MarketCardsPage() {
                       return (
                         <div
                           key={idx}
-                          className="relative w-[70px] h-[102px] sm:w-[76px] sm:h-[112px] rounded-xl border-2 border-slate-700/90 flex items-center justify-center select-none shadow-inner overflow-hidden"
-                          style={{
-                            backgroundImage:
-                              'repeating-linear-gradient(135deg, rgba(30,41,59,0.65) 0px, rgba(30,41,59,0.65) 7px, rgba(6,9,15,0.95) 7px, rgba(6,9,15,0.95) 14px)',
-                          }}
+                          aria-label="Hidden card"
+                          className={cn(
+                            'relative glass-elevated rounded-2xl border-2 border-[var(--border-strong)] p-1.5 flex items-center justify-center select-none overflow-hidden',
+                            compactCards
+                              ? 'w-[54px] h-[80px] sm:w-[70px] sm:h-[102px]'
+                              : 'w-[68px] h-[98px] sm:w-[76px] sm:h-[112px]'
+                          )}
                         >
-                          <div className="w-9 h-9 rounded-lg bg-[#06090f]/90 border border-slate-700/80 flex items-center justify-center font-mono text-lg font-black text-slate-500">
-                            ?
+                          <div
+                            className="w-full h-full rounded-xl border border-[var(--border-subtle)] flex items-center justify-center"
+                            style={{
+                              backgroundColor: 'var(--bg-inset)',
+                              backgroundImage:
+                                'repeating-linear-gradient(135deg, var(--accent-soft) 0px, var(--accent-soft) 5px, transparent 5px, transparent 10px)',
+                            }}
+                          >
+                            <div
+                              className={cn(
+                                'rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center font-mono font-bold text-[var(--text-secondary)] shadow-sm',
+                                compactCards ? 'w-7 h-7 text-sm sm:w-8 sm:h-8 sm:text-base' : 'w-8 h-8 sm:w-9 sm:h-9 text-base sm:text-lg'
+                              )}
+                            >
+                              ?
+                            </div>
                           </div>
                         </div>
                       );
@@ -1581,38 +1759,67 @@ export function MarketCardsPage() {
                     return (
                       <div
                         key={idx}
+                        aria-label={`${rank} of ${c.suit}`}
                         className={cn(
-                          'relative w-[70px] h-[102px] sm:w-[76px] sm:h-[112px] rounded-xl border-2 flex flex-col items-center justify-center font-mono transition-all duration-300 select-none',
+                          'relative rounded-2xl flex flex-col items-center justify-center font-mono transition-all duration-300 select-none',
+                          compactCards
+                            ? 'w-[54px] h-[80px] sm:w-[70px] sm:h-[102px]'
+                            : 'w-[68px] h-[98px] sm:w-[76px] sm:h-[112px]',
                           isZeroed
-                            ? 'bg-slate-900/50 border-slate-800 opacity-30 scale-95'
+                            ? 'bg-[var(--bg-inset)] border-2 border-[var(--border-subtle)] opacity-45 scale-95'
                             : isNewlyRevealed
-                              ? 'bg-[#121a2a] border-amber-400/85 shadow-[0_0_20px_rgba(245,158,11,0.22)]'
+                              ? 'bg-[#faf7ef] border-2 border-amber-500 ring-2 ring-amber-500/25 shadow-md'
                               : isActiveBoost
-                                ? 'bg-emerald-500/10 border-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.22)]'
-                                : 'bg-[#111a2b] border-slate-600/80 shadow-md',
-                          red ? 'text-rose-400' : 'text-slate-100'
+                                ? 'bg-[#faf7ef] border-2 border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
+                                : 'bg-[#faf7ef] border border-stone-300/95 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.28)]',
+                          isZeroed
+                            ? red
+                              ? 'text-[var(--tone-rose)]'
+                              : 'text-[var(--text-muted)]'
+                            : red
+                              ? 'text-rose-600'
+                              : 'text-stone-900'
                         )}
                       >
                         {/* Top-left pip */}
-                        <span className="absolute top-1.5 left-2 text-[10px] font-bold leading-none opacity-80">
+                        <span
+                          className={cn(
+                            'absolute top-1.5 left-1.5 sm:left-2 font-bold leading-none opacity-80',
+                            compactCards ? 'text-[9px] sm:text-[10px]' : 'text-[10px]'
+                          )}
+                        >
                           {rank}
                         </span>
                         {/* Center rank + suit */}
-                        <span className="text-2xl font-black leading-none">{rank}</span>
-                        <span className="text-xl leading-none mt-1">{c.suit}</span>
+                        <span
+                          className={cn(
+                            'font-black leading-none',
+                            compactCards ? 'text-lg sm:text-2xl' : 'text-2xl'
+                          )}
+                        >
+                          {rank}
+                        </span>
+                        <span
+                          className={cn(
+                            'leading-none mt-1',
+                            compactCards ? 'text-base sm:text-xl' : 'text-xl'
+                          )}
+                        >
+                          {c.suit}
+                        </span>
                         {/* Face card numeric value hint */}
                         {c.value >= 11 && !isZeroed && (
-                          <span className="mt-1 rounded bg-slate-950/70 border border-slate-700/70 px-1 text-[9px] font-semibold text-slate-400">
+                          <span className="mt-1 rounded bg-stone-900/10 border border-stone-900/15 px-1 text-[9px] font-semibold text-stone-700">
                             {c.value}
                           </span>
                         )}
                         {isZeroed && (
-                          <span className="mt-1 rounded bg-slate-950/80 px-1 text-[9px] font-bold text-slate-500">
+                          <span className="mt-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-1 text-[9px] font-bold text-[var(--text-muted)]">
                             0
                           </span>
                         )}
                         {isNewlyRevealed && !isZeroed && (
-                          <span className="absolute -top-2 -right-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[8px] font-bold uppercase text-slate-950">
+                          <span className="absolute -top-2 -right-2 rounded-full bg-amber-500 px-1.5 py-0.5 text-[8px] font-bold uppercase text-stone-950 shadow-sm">
                             REV
                           </span>
                         )}
@@ -1622,19 +1829,19 @@ export function MarketCardsPage() {
                 </div>
 
                 {/* Settlement Value Readout */}
-                <div className="min-h-[36px] flex items-center justify-center">
+                <div className="min-h-[38px] flex items-center justify-center">
                   {cardsRevealed ? (
-                    <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg bg-[#06090f] border border-slate-800 px-4 py-1.5">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-4 py-1.5">
+                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
                         Settlement Value
                       </span>
-                      <span className="font-mono text-xl font-black text-emerald-400">
+                      <span className="font-mono text-xl font-black text-[var(--tone-emerald)]">
                         {settlementSum}
                       </span>
                       {phase === 'settled' && lastFeedback && (
                         <>
-                          <span className="text-slate-700">|</span>
-                          <span className="text-[11px] font-mono text-slate-400">
+                          <span className="text-[var(--border-strong)]">|</span>
+                          <span className="text-xs font-mono text-[var(--text-secondary)]">
                             {lastFeedback.action === 'pass'
                               ? lastFeedback.note ?? 'PASSED'
                               : `${lastFeedback.action.toUpperCase()} ${lastFeedback.units} • `}
@@ -1642,8 +1849,8 @@ export function MarketCardsPage() {
                               <strong
                                 className={
                                   lastFeedback.appliedDelta >= 0
-                                    ? 'text-emerald-400'
-                                    : 'text-rose-400'
+                                    ? 'text-[var(--tone-emerald)]'
+                                    : 'text-[var(--tone-rose)]'
                                 }
                               >
                                 {formatSigned(lastFeedback.appliedDelta)}
@@ -1654,7 +1861,7 @@ export function MarketCardsPage() {
                       )}
                     </div>
                   ) : (
-                    <span className="text-[11px] font-mono text-slate-600">
+                    <span className="text-xs font-mono text-[var(--text-muted)]">
                       {cards.filter((c) => !c.hidden).length} visible •{' '}
                       {cards.filter((c) => c.hidden).length} hidden
                     </span>
@@ -1663,23 +1870,23 @@ export function MarketCardsPage() {
               </div>
 
               {/* Quote & Controls */}
-              <div className="pt-6 border-t border-slate-800/80">
-                <div className="grid grid-cols-2 gap-4 mb-5">
+              <div className="pt-5 sm:pt-6 border-t border-[var(--border-subtle)]">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-5">
                   <button
                     type="button"
                     disabled={phase !== 'trading'}
                     onClick={() => submitOrder('sell')}
                     className={cn(
-                      'group rounded-xl border p-4 text-center transition-all',
+                      'group rounded-2xl border p-3.5 sm:p-4 min-h-[84px] text-center transition-all',
                       phase === 'trading'
-                        ? 'bg-rose-500/[0.04] border-rose-500/20 hover:bg-rose-500/10 hover:border-rose-500/50 cursor-pointer active:scale-[0.99]'
-                        : 'bg-[#06090f]/50 border-slate-800/80 opacity-60 cursor-not-allowed'
+                        ? 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] hover:brightness-110 cursor-pointer active:scale-[0.99]'
+                        : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
                     )}
                   >
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500 group-hover:text-rose-400 mb-1">
+                    <div className="text-[11px] font-mono font-semibold text-[var(--text-secondary)] group-hover:text-[var(--tone-rose)] mb-1">
                       BID (Sell At)
                     </div>
-                    <div className="font-mono text-4xl sm:text-5xl font-black text-rose-400 tracking-tighter tabular-nums">
+                    <div className="font-mono text-3xl sm:text-5xl font-black text-[var(--tone-rose)] tracking-tighter tabular-nums">
                       {quote.bid}
                     </div>
                   </button>
@@ -1689,33 +1896,33 @@ export function MarketCardsPage() {
                     disabled={phase !== 'trading'}
                     onClick={() => submitOrder('buy')}
                     className={cn(
-                      'group rounded-xl border p-4 text-center transition-all',
+                      'group rounded-2xl border p-3.5 sm:p-4 min-h-[84px] text-center transition-all',
                       phase === 'trading'
-                        ? 'bg-emerald-500/[0.04] border-emerald-500/20 hover:bg-emerald-500/10 hover:border-emerald-500/50 cursor-pointer active:scale-[0.99]'
-                        : 'bg-[#06090f]/50 border-slate-800/80 opacity-60 cursor-not-allowed'
+                        ? 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] hover:brightness-110 cursor-pointer active:scale-[0.99]'
+                        : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
                     )}
                   >
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500 group-hover:text-emerald-400 mb-1">
+                    <div className="text-[11px] font-mono font-semibold text-[var(--text-secondary)] group-hover:text-[var(--tone-emerald)] mb-1">
                       ASK (Buy At)
                     </div>
-                    <div className="font-mono text-4xl sm:text-5xl font-black text-emerald-400 tracking-tighter tabular-nums">
+                    <div className="font-mono text-3xl sm:text-5xl font-black text-[var(--tone-emerald)] tracking-tighter tabular-nums">
                       {quote.ask}
                     </div>
                   </button>
                 </div>
 
                 {phase === 'verify_pnl' && pendingSettlement ? (
-                  <div className="rounded-xl bg-amber-500/10 border border-amber-500/40 p-4">
+                  <div className="rounded-2xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] p-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-amber-300">
+                        <div className="flex items-center gap-2 text-xs font-bold text-[var(--tone-amber)]">
                           <ShieldAlert className="w-4 h-4" />
                           Verify Settlement PnL
                         </div>
-                        <p className="text-[11px] font-mono text-slate-300 mt-1">
+                        <p className="text-xs font-mono text-[var(--text-secondary)] mt-1">
                           {pendingSettlement.action.toUpperCase()} {pendingSettlement.units} units @{' '}
                           {pendingSettlement.executionPrice} → Settled at{' '}
-                          <strong className="text-emerald-300">
+                          <strong className="text-[var(--tone-emerald)]">
                             {pendingSettlement.actualTotal}
                           </strong>
                         </p>
@@ -1727,8 +1934,8 @@ export function MarketCardsPage() {
                         }}
                         className="flex items-center gap-2"
                       >
-                        <div className="relative">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-slate-500">
+                        <div className="relative flex-1 sm:flex-none">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-[var(--text-muted)]">
                             $
                           </span>
                           <input
@@ -1738,10 +1945,10 @@ export function MarketCardsPage() {
                             value={pnlInput}
                             onChange={(e) => setPnlInput(e.target.value)}
                             placeholder="e.g. -60 or 80"
-                            className="w-36 rounded-lg bg-[#06090f] border border-amber-500/50 py-2 pl-7 pr-3 font-mono text-sm font-bold text-white outline-none focus:border-amber-400"
+                            className="glass-input w-full sm:w-40 min-h-[44px] rounded-xl py-2 pl-7 pr-3 font-mono text-base sm:text-sm font-bold outline-none"
                           />
                         </div>
-                        <Button type="submit" variant="primary" size="md">
+                        <Button type="submit" variant="primary" size="lg" className="min-h-[44px]">
                           Submit
                         </Button>
                       </form>
@@ -1750,30 +1957,30 @@ export function MarketCardsPage() {
                 ) : phase === 'settled' && lastFeedback ? (
                   <div
                     className={cn(
-                      'rounded-xl border px-4 py-3.5 flex flex-wrap items-center justify-between gap-3',
+                      'rounded-2xl border px-4 py-3.5 flex flex-wrap items-center justify-between gap-3',
                       lastFeedback.verified === false
-                        ? 'bg-rose-500/10 border-rose-500/40'
+                        ? 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
                         : lastFeedback.appliedDelta > 0
-                          ? 'bg-emerald-500/10 border-emerald-500/35'
+                          ? 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)]'
                           : lastFeedback.appliedDelta < 0
-                            ? 'bg-rose-500/10 border-rose-500/35'
-                            : 'bg-slate-900/80 border-slate-800'
+                            ? 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-subtle)]'
                     )}
                   >
                     <div className="text-xs font-mono">
                       {lastFeedback.verified === true && (
-                        <span className="text-emerald-400 font-bold">
+                        <span className="text-[var(--tone-emerald)] font-bold">
                           VERIFIED ✓ Exact PnL {lastFeedback.expectedPnlText} credited.
                         </span>
                       )}
                       {lastFeedback.verified === false && (
-                        <span className="text-rose-300 font-bold">
+                        <span className="text-[var(--tone-rose)] font-bold">
                           MISMATCH ✗ Actual trade PnL was {lastFeedback.expectedPnlText} → $50
                           penalty applied ({formatSigned(lastFeedback.appliedDelta)}).
                         </span>
                       )}
                       {lastFeedback.verified === undefined && (
-                        <span className="text-slate-300">
+                        <span className="text-[var(--text-primary)]">
                           {lastFeedback.action === 'pass'
                             ? `Round Passed${lastFeedback.note ? ` (${lastFeedback.note})` : ''}.`
                             : `Filled ${lastFeedback.action.toUpperCase()} ${lastFeedback.units} • Realized ${formatSigned(lastFeedback.appliedDelta)}.`}
@@ -1783,7 +1990,8 @@ export function MarketCardsPage() {
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
+                      size="md"
+                      className="min-h-[44px]"
                       onClick={skipWaitToNextRound}
                     >
                       {round >= config.rounds ? 'View Summary' : 'Next Round'}
@@ -1792,11 +2000,11 @@ export function MarketCardsPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 rounded-xl bg-[#06090f]/90 border border-slate-800 p-2.5">
-                      <div className="flex items-center justify-between sm:justify-start gap-2.5 rounded-lg bg-[#0c121e] border border-slate-700/80 px-3 py-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-2.5 sm:p-3">
+                      <div className="flex items-center justify-between sm:justify-start gap-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] px-3.5 min-h-[44px]">
                         <label
                           htmlFor="cards-units-input"
-                          className="text-[10px] font-mono font-bold uppercase tracking-[0.14em] text-slate-400"
+                          className="text-xs font-mono font-semibold text-[var(--text-muted)]"
                         >
                           Units
                         </label>
@@ -1807,21 +2015,21 @@ export function MarketCardsPage() {
                           max={100}
                           value={unitsInput}
                           onChange={(e) => setUnitsInput(e.target.value)}
-                          className="w-16 bg-transparent text-right font-mono text-base font-black text-white outline-none"
+                          className="w-20 bg-transparent text-right font-mono text-base font-bold text-[var(--text-primary)] outline-none"
                         />
                       </div>
 
-                      <div className="flex items-center gap-1 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {[1, 5, 10, 25].map((preset) => (
                           <button
                             key={preset}
                             type="button"
                             onClick={() => setUnitsInput(String(preset))}
                             className={cn(
-                              'rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer',
+                              'min-h-[44px] min-w-[44px] rounded-xl border px-3 font-mono text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center',
                               unitsInput === String(preset)
-                                ? 'bg-slate-700 border-slate-500 text-white'
-                                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                                ? 'bg-[var(--accent)] border-[var(--accent-border)] text-[var(--accent-fg)]'
+                                : 'glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-subtle)]'
                             )}
                           >
                             {preset}
@@ -1831,7 +2039,7 @@ export function MarketCardsPage() {
                           <button
                             type="button"
                             onClick={() => setUnitsInput(String(maxAffordableBuyUnits))}
-                            className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 font-mono text-[11px] font-semibold text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
+                            className="min-h-[44px] rounded-xl border border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)] px-3 font-mono text-xs font-semibold text-[var(--tone-emerald)] hover:brightness-110 cursor-pointer flex items-center justify-center"
                             title="Max affordable long units"
                           >
                             Max ({maxAffordableBuyUnits})
@@ -1843,28 +2051,28 @@ export function MarketCardsPage() {
                         <button
                           type="button"
                           onClick={() => submitOrder('sell')}
-                          className="rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/40 py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.98]"
+                          className="min-h-[44px] rounded-xl bg-[var(--tone-rose-soft)] hover:bg-rose-600 text-[var(--tone-rose)] hover:text-white border border-[var(--tone-rose-border)] py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.98]"
                         >
                           Sell
                         </button>
                         <button
                           type="button"
                           onClick={() => submitOrder('pass')}
-                          className="rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.98]"
+                          className="min-h-[44px] rounded-xl glass-pill hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-strong)] py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.98]"
                         >
                           Pass
                         </button>
                         <button
                           type="button"
                           onClick={() => submitOrder('buy')}
-                          className="rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/40 py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.98]"
+                          className="min-h-[44px] rounded-xl bg-[var(--tone-emerald-soft)] hover:bg-emerald-600 text-[var(--tone-emerald)] hover:text-white border border-[var(--tone-emerald-border)] py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-[0.98]"
                         >
                           Buy
                         </button>
                       </div>
                     </div>
 
-                    <div className="h-4 text-center font-mono text-[11px] font-bold text-rose-400">
+                    <div className="min-h-[18px] text-center font-mono text-xs font-semibold text-[var(--tone-rose)]">
                       {errorMsg}
                     </div>
                   </div>
@@ -1878,43 +2086,43 @@ export function MarketCardsPage() {
         <div className="lg:col-span-4 flex flex-col">
           <Panel className="flex-1 flex flex-col max-h-[560px]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-slate-400">
+              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
                 Trading Ledger
               </h3>
-              <span className="font-mono text-[10px] text-slate-500">
+              <span className="font-mono text-xs text-[var(--text-muted)]">
                 {records.length} Filled/Pass
               </span>
             </div>
 
             <div className="flex-1 overflow-y-auto pr-1">
               {records.length === 0 ? (
-                <div className="h-full min-h-[160px] flex items-center justify-center text-center">
-                  <p className="text-xs font-mono text-slate-600">
+                <div className="h-full min-h-[140px] flex items-center justify-center text-center">
+                  <p className="text-xs font-mono text-[var(--text-muted)]">
                     Awaiting first settlement...
                   </p>
                 </div>
               ) : (
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-[#0c121e] text-[10px] font-mono uppercase text-slate-500 border-b border-slate-800">
+                  <thead className="sticky top-0 bg-[var(--bg-elevated)] text-[11px] font-mono text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
                     <tr>
-                      <th className="pb-2.5">Rd</th>
-                      <th className="pb-2.5">Act</th>
-                      <th className="pb-2.5 text-right">Set</th>
-                      <th className="pb-2.5 text-right">P/L</th>
+                      <th className="pb-2.5 font-medium">Rd</th>
+                      <th className="pb-2.5 font-medium">Act</th>
+                      <th className="pb-2.5 text-right font-medium">Set</th>
+                      <th className="pb-2.5 text-right font-medium">P/L</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/50 font-mono text-xs">
+                  <tbody className="divide-y divide-[var(--border-subtle)] font-mono text-xs">
                     {[...records].reverse().map((r) => (
-                      <tr key={r.round} className="hover:bg-slate-800/30 transition-colors">
-                        <td className="py-2.5 text-slate-500">#{r.round}</td>
+                      <tr key={r.round} className="hover:bg-[var(--bg-surface-hover)] transition-colors">
+                        <td className="py-2.5 text-[var(--text-muted)]">#{r.round}</td>
                         <td className="py-2.5 font-bold">
                           <span
                             className={
                               r.action === 'buy'
-                                ? 'text-emerald-400'
+                                ? 'text-[var(--tone-emerald)]'
                                 : r.action === 'sell'
-                                  ? 'text-rose-400'
-                                  : 'text-slate-500'
+                                  ? 'text-[var(--tone-rose)]'
+                                  : 'text-[var(--text-muted)]'
                             }
                           >
                             {r.action === 'pass'
@@ -1922,15 +2130,17 @@ export function MarketCardsPage() {
                               : `${r.action === 'buy' ? 'B' : 'S'}×${r.units}`}
                           </span>
                         </td>
-                        <td className="py-2.5 text-right text-slate-300">{r.settlement}</td>
+                        <td className="py-2.5 text-right text-[var(--text-primary)]">
+                          {r.settlement}
+                        </td>
                         <td
                           className={cn(
                             'py-2.5 text-right font-bold',
                             r.appliedBalanceDelta > 0
-                              ? 'text-emerald-400'
+                              ? 'text-[var(--tone-emerald)]'
                               : r.appliedBalanceDelta < 0
-                                ? 'text-rose-400'
-                                : 'text-slate-600'
+                                ? 'text-[var(--tone-rose)]'
+                                : 'text-[var(--text-muted)]'
                           )}
                         >
                           {r.appliedBalanceDelta === 0

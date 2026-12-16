@@ -16,6 +16,7 @@ import {
   Area,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from 'recharts';
 import { readLocalJSON, writeLocalJSON } from '@/lib/storage';
 import { GameShell, Panel, Button, Badge, MetricTile } from '@/components/ui/Primitives';
@@ -23,6 +24,7 @@ import { cn } from '@/lib/cn';
 
 const ZAPN_PB_KEY = 'qq_zapn_pb_v2';
 const SHAPESHIFT_LOGS_KEY = 'shapeshift_logs';
+const DURATION_PRESETS = [30, 60, 120, 180] as const;
 
 type ShapeType = 'square' | 'circle';
 type SideInput = 'left' | 'right';
@@ -41,6 +43,24 @@ interface ShapeShiftLog {
 interface LatencyPoint {
   idx: number;
   ms: number;
+}
+
+interface ShapeShiftTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: LatencyPoint }>;
+}
+
+function ShapeShiftTooltip({ active, payload }: ShapeShiftTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const pt = payload[0].payload;
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-[11px] font-mono shadow-lg">
+      <div className="text-[var(--text-muted)] mb-0.5">Input #{pt.idx}</div>
+      <div className="text-[var(--text-primary)]">
+        Avg Latency: <span className="font-bold text-[var(--tone-emerald)]">{pt.ms} ms</span>
+      </div>
+    </div>
+  );
 }
 
 interface LiveStatsRef {
@@ -310,6 +330,12 @@ export function ShapeShiftGamePage() {
         ? 0
         : 100;
 
+  const handleDurationSelect = (next: number) => {
+    if (phase === 'active') return;
+    setDuration(next);
+    if (phase === 'idle') setTimeLeft(next);
+  };
+
   return (
     <GameShell
       title="Shape Shift"
@@ -318,56 +344,64 @@ export function ShapeShiftGamePage() {
       accentTone="emerald"
       maxWidthClass="max-w-6xl"
       hud={
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Timer
             </div>
             <div
               className={cn(
                 'font-mono text-base font-extrabold tabular-nums',
-                phase === 'active' && timeLeft <= 10 ? 'text-rose-400' : 'text-slate-100'
+                phase === 'active' && timeLeft <= 10
+                  ? 'text-[var(--tone-rose)]'
+                  : 'text-[var(--text-primary)]'
               )}
             >
               {timeLeft}s
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Avg Latency
             </div>
-            <div className="font-mono text-base font-extrabold text-slate-100 tabular-nums">
+            <div className="font-mono text-base font-extrabold text-[var(--text-primary)] tabular-nums">
               {phase === 'complete' ? finalAvgLatency : avgLatency}
-              <span className="text-xs text-slate-500 ml-0.5">ms</span>
+              <span className="text-xs text-[var(--text-muted)] ml-0.5">ms</span>
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Accuracy
             </div>
             <div
               className={cn(
                 'font-mono text-base font-extrabold tabular-nums',
-                accuracy >= 95 ? 'text-emerald-400' : accuracy >= 80 ? 'text-amber-400' : 'text-rose-400'
+                accuracy >= 95
+                  ? 'text-[var(--tone-emerald)]'
+                  : accuracy >= 80
+                    ? 'text-[var(--tone-amber)]'
+                    : 'text-[var(--tone-rose)]'
               )}
             >
               {accuracy}%
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-6 w-px bg-[var(--border-subtle)] hidden sm:block" />
           <div className="text-right hidden sm:block">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Hits
             </div>
-            <div className="font-mono text-base font-extrabold text-emerald-400 tabular-nums">
+            <div className="font-mono text-base font-extrabold text-[var(--tone-emerald)] tabular-nums">
               {score}
             </div>
           </div>
         </div>
       }
-      footerHint="Shortcuts: [← / A] Square  •  [→ / D] Circle"
+      footerHint={
+        <span className="hidden sm:inline">Shortcuts: [← / A] Square • [→ / D] Circle</span>
+      }
     >
       <style>{`
         @keyframes stimulus-pop {
@@ -385,19 +419,39 @@ export function ShapeShiftGamePage() {
           <Panel accent="emerald">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
-                <Shapes className="w-4 h-4 text-emerald-400" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+                <Shapes className="w-4 h-4 text-[var(--tone-emerald)]" />
+                <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-primary)]">
                   Protocol Setup
                 </h2>
               </div>
-              <span className="font-mono text-[10px] text-amber-400">PB: {personalBest} hits</span>
+              <span className="font-mono text-[10px] text-[var(--tone-amber)] font-semibold">
+                PB: {personalBest} hits
+              </span>
             </div>
 
             <div className="space-y-5">
               <div>
-                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                   <span>Session Duration</span>
-                  <span className="text-emerald-400 font-bold">{duration}s</span>
+                  <span className="text-[var(--tone-emerald)] font-bold">{duration}s</span>
+                </div>
+                <div className="grid grid-cols-4 gap-2 mb-3">
+                  {DURATION_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={phase === 'active'}
+                      onClick={() => handleDurationSelect(preset)}
+                      className={cn(
+                        'min-h-[44px] rounded-xl border text-xs font-mono font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+                        duration === preset
+                          ? 'bg-[var(--tone-emerald-soft)] text-[var(--tone-emerald)] border-[var(--tone-emerald-border)]'
+                          : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
+                      )}
+                    >
+                      {preset}s
+                    </button>
+                  ))}
                 </div>
                 <input
                   type="range"
@@ -406,26 +460,22 @@ export function ShapeShiftGamePage() {
                   step={30}
                   disabled={phase === 'active'}
                   value={duration}
-                  onChange={(e) => {
-                    const next = Number(e.target.value);
-                    setDuration(next);
-                    if (phase === 'idle') setTimeLeft(next);
-                  }}
+                  onChange={(e) => handleDurationSelect(Number(e.target.value))}
                   className="terminal-range w-full disabled:opacity-40"
                 />
               </div>
 
-              <div className="rounded-lg bg-[#06090f] border border-slate-800/90 p-3.5">
-                <div className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500 mb-2.5">
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3.5">
+                <div className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[var(--text-muted)] mb-2.5">
                   Target Logic
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs font-mono font-semibold text-slate-200">
+                <div className="grid grid-cols-2 gap-3 text-xs font-mono font-semibold text-[var(--text-primary)]">
                   <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 bg-emerald-500 rounded-[2px] shrink-0" />
+                    <div className="w-3.5 h-3.5 bg-[var(--tone-emerald)] rounded-[2px] shrink-0" />
                     <span>Square → LEFT</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 bg-emerald-500 rounded-full shrink-0" />
+                    <div className="w-3.5 h-3.5 bg-[var(--tone-emerald)] rounded-full shrink-0" />
                     <span>Circle → RIGHT</span>
                   </div>
                 </div>
@@ -435,7 +485,7 @@ export function ShapeShiftGamePage() {
                 type="button"
                 variant="emerald"
                 size="lg"
-                className="w-full"
+                className="w-full min-h-[44px]"
                 disabled={phase === 'active'}
                 onClick={startGame}
               >
@@ -462,7 +512,7 @@ export function ShapeShiftGamePage() {
           {/* Reaction Speed Chart */}
           <Panel>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500">
+              <h3 className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Reaction Speed (Rolling 10)
               </h3>
               <Badge tone="emerald">
@@ -474,34 +524,26 @@ export function ShapeShiftGamePage() {
               {chartData.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData} margin={{ top: 6, right: 4, left: -24, bottom: 0 }}>
+                    <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
                     <YAxis
-                      tick={{ fill: '#64748b', fontSize: 10 }}
+                      stroke="var(--text-muted)"
+                      tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0c121e',
-                        border: '1px solid #1e293b',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        fontFamily: 'JetBrains Mono, monospace',
-                      }}
-                      formatter={(val: number) => [`${val} ms`, 'Avg Latency']}
-                      labelFormatter={(label) => `Input #${label}`}
-                    />
+                    <Tooltip content={<ShapeShiftTooltip />} />
                     <Area
                       type="monotone"
                       dataKey="ms"
-                      stroke="#10b981"
-                      fill="rgba(16,185,129,0.14)"
+                      stroke="var(--tone-emerald)"
+                      fill="var(--tone-emerald-soft)"
                       strokeWidth={2}
                       isAnimationActive={false}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+                <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                   Start session to track reaction latency
                 </div>
               )}
@@ -512,11 +554,13 @@ export function ShapeShiftGamePage() {
           {logs.length > 0 && (
             <Panel padded={false} className="p-4">
               <div className="flex items-center justify-between mb-2.5">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   <History className="w-3.5 h-3.5" />
                   Recent Logs
                 </span>
-                <span className="font-mono text-[10px] text-slate-600">{logs.length} saved</span>
+                <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                  {logs.length} saved
+                </span>
               </div>
               <div className="space-y-1.5 max-h-36 overflow-y-auto">
                 {[...logs]
@@ -525,12 +569,14 @@ export function ShapeShiftGamePage() {
                   .map((item, idx) => (
                     <div
                       key={`${item.date}-${idx}`}
-                      className="flex items-center justify-between rounded-lg bg-[#06090f] border border-slate-800/80 px-3 py-1.5 font-mono text-[11px] tabular-nums"
+                      className="flex items-center justify-between rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-1.5 font-mono text-[11px] tabular-nums"
                     >
-                      <span className="text-emerald-400 font-bold">{item.score} hits</span>
-                      <span className="text-slate-400">{item.acc}%</span>
-                      <span className="text-sky-400">{item.lat}ms</span>
-                      <span className="text-slate-600">{item.duration}s</span>
+                      <span className="text-[var(--tone-emerald)] font-bold">
+                        {item.score} hits
+                      </span>
+                      <span className="text-[var(--text-secondary)]">{item.acc}%</span>
+                      <span className="text-[var(--tone-sky)]">{item.lat}ms</span>
+                      <span className="text-[var(--text-muted)]">{item.duration}s</span>
                     </div>
                   ))}
               </div>
@@ -539,57 +585,68 @@ export function ShapeShiftGamePage() {
         </div>
 
         {/* Right Stage: High-Frequency Stimulus Arena */}
-        <div className="lg:col-span-8 flex flex-col">
+        <div
+          className={cn(
+            'lg:col-span-8 flex flex-col',
+            phase !== 'idle' && 'order-first lg:order-none'
+          )}
+        >
           <Panel
             padded={false}
             className={cn(
-              'flex-1 flex flex-col justify-between min-h-[520px] relative overflow-hidden transition-colors duration-150',
-              flash === 'success' && 'bg-emerald-950/35 border-emerald-500/50',
-              flash === 'error' && 'bg-rose-950/35 border-rose-500/50'
+              'flex-1 flex flex-col justify-between min-h-[420px] sm:min-h-[520px] relative overflow-hidden transition-colors duration-150',
+              flash === 'success' &&
+                'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)]',
+              flash === 'error' && 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
             )}
           >
             {/* Top Linear Progress Bar */}
-            <div className="h-1.5 w-full bg-slate-900 overflow-hidden">
+            <div className="h-1.5 w-full bg-[var(--bg-inset)] overflow-hidden">
               <div
                 style={{ width: `${progressPct}%` }}
                 className={cn(
                   'h-full transition-all duration-1000 ease-linear',
-                  timeLeft <= 10 && phase === 'active' ? 'bg-rose-500' : 'bg-emerald-500'
+                  timeLeft <= 10 && phase === 'active'
+                    ? 'bg-[var(--tone-rose)]'
+                    : 'bg-[var(--tone-emerald)]'
                 )}
               />
             </div>
 
-            <div className="flex-1 flex flex-col justify-between p-6 lg:p-8">
+            <div className="flex-1 flex flex-col justify-between p-4 sm:p-6 lg:p-8">
               {/* Stage Telemetry Header */}
               <div className="flex items-center justify-between">
-                <Badge tone={phase === 'active' ? 'emerald' : phase === 'complete' ? 'amber' : 'neutral'}>
+                <Badge
+                  tone={phase === 'active' ? 'emerald' : phase === 'complete' ? 'amber' : 'neutral'}
+                >
                   {phase === 'active'
                     ? 'LIVE STIMULUS'
                     : phase === 'complete'
                       ? 'SESSION COMPLETE'
                       : 'STANDBY'}
                 </Badge>
-                <div className="font-mono text-xs text-slate-400 tabular-nums">
-                  Streak: <span className="text-emerald-400 font-bold">{streak}</span>
-                  <span className="text-slate-700 mx-2">|</span>
-                  Best: <span className="text-amber-400 font-bold">{bestStreak}</span>
+                <div className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+                  Streak: <span className="text-[var(--tone-emerald)] font-bold">{streak}</span>
+                  <span className="text-[var(--border-strong)] mx-2">|</span>
+                  Best: <span className="text-[var(--tone-amber)] font-bold">{bestStreak}</span>
                 </div>
               </div>
 
               {/* Center Stimulus or Summary */}
-              <div className="flex-1 flex items-center justify-center py-8">
+              <div className="flex-1 flex items-center justify-center py-6 sm:py-8">
                 {phase === 'idle' && (
                   <div className="text-center max-w-sm">
-                    <div className="flex items-center justify-center gap-6 mb-5 opacity-70">
-                      <div className="w-12 h-12 bg-emerald-500/80 rounded-sm shadow-[0_0_24px_rgba(16,185,129,0.25)]" />
-                      <div className="w-12 h-12 bg-emerald-500/80 rounded-full shadow-[0_0_24px_rgba(16,185,129,0.25)]" />
+                    <div className="flex items-center justify-center gap-6 mb-5 opacity-80">
+                      <div className="w-12 h-12 bg-[var(--tone-emerald)] rounded-sm shadow-[0_0_24px_var(--tone-emerald-soft)]" />
+                      <div className="w-12 h-12 bg-[var(--tone-emerald)] rounded-full shadow-[0_0_24px_var(--tone-emerald-soft)]" />
                     </div>
-                    <div className="font-mono text-sm text-slate-400 mb-2">
+                    <div className="font-mono text-sm text-[var(--text-secondary)] mb-2">
                       Waiting for initialization...
                     </div>
-                    <p className="text-xs text-slate-500">
-                      Press <strong className="text-slate-300">Initialize Session</strong> to start the{' '}
-                      {duration}s rapid-attention sprint.
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Press{' '}
+                      <strong className="text-[var(--text-primary)]">Initialize Session</strong> to
+                      start the {duration}s rapid-attention sprint.
                     </p>
                   </div>
                 )}
@@ -597,22 +654,22 @@ export function ShapeShiftGamePage() {
                 {phase === 'active' && currentShape && (
                   <div key={stimulusId} className="animate-stimulus-pop">
                     {currentShape === 'square' ? (
-                      <div className="w-36 h-36 bg-emerald-500 rounded-sm shadow-[0_0_45px_rgba(16,185,129,0.45)] border border-emerald-300/40" />
+                      <div className="w-32 h-32 sm:w-36 sm:h-36 bg-[var(--tone-emerald)] rounded-sm shadow-[0_0_40px_var(--tone-emerald-soft)] border border-[var(--tone-emerald-border)]" />
                     ) : (
-                      <div className="w-36 h-36 bg-emerald-500 rounded-full shadow-[0_0_45px_rgba(16,185,129,0.45)] border border-emerald-300/40" />
+                      <div className="w-32 h-32 sm:w-36 sm:h-36 bg-[var(--tone-emerald)] rounded-full shadow-[0_0_40px_var(--tone-emerald-soft)] border border-[var(--tone-emerald-border)]" />
                     )}
                   </div>
                 )}
 
                 {phase === 'complete' && (
                   <div className="w-full max-w-xl text-center">
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto mb-3">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] text-[var(--tone-amber)] flex items-center justify-center mx-auto mb-3">
                       <Trophy className="w-6 h-6" />
                     </div>
-                    <h2 className="text-2xl font-extrabold text-slate-50 tracking-tight mb-1">
+                    <h2 className="font-editorial text-2xl font-semibold text-[var(--text-primary)] tracking-tight mb-1">
                       Session Complete
                     </h2>
-                    <p className="text-xs text-slate-400 mb-6">
+                    <p className="text-xs text-[var(--text-secondary)] mb-6">
                       Logged to local telemetry • {statsRef.current.duration}s rapid-attention run
                     </p>
 
@@ -638,7 +695,13 @@ export function ShapeShiftGamePage() {
                       />
                     </div>
 
-                    <Button type="button" variant="emerald" size="lg" onClick={startGame}>
+                    <Button
+                      type="button"
+                      variant="emerald"
+                      size="lg"
+                      className="min-h-[44px]"
+                      onClick={startGame}
+                    >
                       <RotateCcw className="w-4 h-4" />
                       Run Again
                     </Button>
@@ -647,27 +710,29 @@ export function ShapeShiftGamePage() {
               </div>
 
               {/* Directional Input Keys */}
-              <div className="grid grid-cols-2 gap-4 sm:gap-8 max-w-xl mx-auto w-full">
+              <div className="grid grid-cols-2 gap-3 sm:gap-8 max-w-xl mx-auto w-full">
                 <button
                   type="button"
                   disabled={phase !== 'active'}
                   onClick={() => handleInput('left')}
                   className={cn(
-                    'rounded-xl bg-[#080d17] border border-slate-800 border-b-4 border-b-slate-950 p-5 text-center transition-all select-none cursor-pointer',
-                    'hover:bg-slate-800/70 hover:border-emerald-500/40 active:translate-y-0.5 active:border-b',
+                    'min-h-[84px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] border-b-4 p-4 sm:p-5 text-center transition-all select-none cursor-pointer touch-manipulation',
+                    'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--tone-emerald-border)] active:translate-y-0.5 active:border-b',
                     pressedSide === 'left' &&
-                      'translate-y-0.5 border-b border-emerald-400 bg-emerald-500/15 text-emerald-300',
+                      'translate-y-0.5 border-b border-[var(--tone-emerald)] bg-[var(--tone-emerald-soft)] text-[var(--tone-emerald)]',
                     phase !== 'active' && 'opacity-45 cursor-not-allowed'
                   )}
                 >
                   <div className="flex items-center justify-center gap-3 mb-2">
-                    <ArrowLeft className="w-6 h-6 text-emerald-400" />
-                    <div className="w-5 h-5 bg-emerald-500 rounded-[2px]" />
+                    <ArrowLeft className="w-6 h-6 text-[var(--tone-emerald)]" />
+                    <div className="w-5 h-5 bg-[var(--tone-emerald)] rounded-[2px]" />
                   </div>
-                  <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-slate-200">
+                  <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--text-primary)]">
                     Square
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500 mt-1">[Left Arrow / A]</div>
+                  <div className="hidden sm:block text-[10px] font-mono text-[var(--text-muted)] mt-1">
+                    [Left Arrow / A]
+                  </div>
                 </button>
 
                 <button
@@ -675,21 +740,23 @@ export function ShapeShiftGamePage() {
                   disabled={phase !== 'active'}
                   onClick={() => handleInput('right')}
                   className={cn(
-                    'rounded-xl bg-[#080d17] border border-slate-800 border-b-4 border-b-slate-950 p-5 text-center transition-all select-none cursor-pointer',
-                    'hover:bg-slate-800/70 hover:border-emerald-500/40 active:translate-y-0.5 active:border-b',
+                    'min-h-[84px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] border-b-4 p-4 sm:p-5 text-center transition-all select-none cursor-pointer touch-manipulation',
+                    'hover:bg-[var(--bg-surface-hover)] hover:border-[var(--tone-emerald-border)] active:translate-y-0.5 active:border-b',
                     pressedSide === 'right' &&
-                      'translate-y-0.5 border-b border-emerald-400 bg-emerald-500/15 text-emerald-300',
+                      'translate-y-0.5 border-b border-[var(--tone-emerald)] bg-[var(--tone-emerald-soft)] text-[var(--tone-emerald)]',
                     phase !== 'active' && 'opacity-45 cursor-not-allowed'
                   )}
                 >
                   <div className="flex items-center justify-center gap-3 mb-2">
-                    <div className="w-5 h-5 bg-emerald-500 rounded-full" />
-                    <ArrowRight className="w-6 h-6 text-emerald-400" />
+                    <div className="w-5 h-5 bg-[var(--tone-emerald)] rounded-full" />
+                    <ArrowRight className="w-6 h-6 text-[var(--tone-emerald)]" />
                   </div>
-                  <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-slate-200">
+                  <div className="text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--text-primary)]">
                     Circle
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500 mt-1">[Right Arrow / D]</div>
+                  <div className="hidden sm:block text-[10px] font-mono text-[var(--text-muted)] mt-1">
+                    [Right Arrow / D]
+                  </div>
                 </button>
               </div>
             </div>

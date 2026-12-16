@@ -56,6 +56,30 @@ function rollPopLimit(maxVol: number): number {
   return Math.floor(Math.random() * maxVol) + 2;
 }
 
+function BalloonChartTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: number; payload?: BalloonHistoryItem }>;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-xs font-mono">
+      <div className="text-[var(--text-muted)] mb-0.5">Round {row.round}</div>
+      <div className="font-semibold text-[var(--text-primary)]">
+        {row.pumps} pumps (
+        <span className={row.success ? 'text-[var(--tone-sky)]' : 'text-[var(--tone-rose)]'}>
+          {row.success ? `$${row.value.toFixed(2)}` : 'POPPED'}
+        </span>
+        )
+      </div>
+    </div>
+  );
+}
+
 export function BalloonGamePage() {
   // Draft configuration controls
   const [draftMaxVol, setDraftMaxVol] = useState(32);
@@ -241,8 +265,8 @@ export function BalloonGamePage() {
       return {
         label: 'CRITICAL',
         tone: 'rose' as const,
-        gradient: 'from-rose-400 via-red-500 to-rose-700',
-        glow: 'shadow-[0_0_65px_rgba(244,63,94,0.45)]',
+        gradient: 'from-rose-400 via-rose-500 to-rose-700',
+        glow: 'shadow-[0_12px_48px_rgba(244,63,94,0.38)]',
       };
     }
     if (pumps > config.maxVol * 0.5) {
@@ -250,14 +274,14 @@ export function BalloonGamePage() {
         label: 'ELEVATED',
         tone: 'violet' as const,
         gradient: 'from-violet-400 via-purple-500 to-violet-700',
-        glow: 'shadow-[0_0_55px_rgba(168,85,247,0.4)]',
+        glow: 'shadow-[0_12px_44px_rgba(139,92,246,0.34)]',
       };
     }
     return {
       label: 'NOMINAL',
       tone: 'sky' as const,
       gradient: 'from-sky-400 via-blue-500 to-blue-700',
-      glow: 'shadow-[0_0_50px_rgba(56,189,248,0.35)]',
+      glow: 'shadow-[0_12px_40px_rgba(59,130,246,0.32)]',
     };
   }, [pumps, config.maxVol]);
 
@@ -293,36 +317,40 @@ export function BalloonGamePage() {
       accentTone="sky"
       maxWidthClass="max-w-6xl"
       hud={
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-4 sm:gap-5">
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
               Round
             </div>
-            <div className="font-mono text-sm font-bold text-slate-200 tabular-nums">
+            <div className="font-mono text-sm font-bold text-[var(--text-primary)] tabular-nums">
               {config.maxRounds > 0 ? `${Math.min(roundNumber, config.maxRounds)} / ${config.maxRounds}` : `#${roundNumber}`}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
               Session Equity
             </div>
-            <div className="font-mono text-base font-extrabold text-emerald-400 tabular-nums">
+            <div className="font-mono text-base font-extrabold text-[var(--tone-emerald)] tabular-nums">
               ${equity.toFixed(2)}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-6 w-px bg-[var(--border-subtle)] hidden sm:block" />
           <div className="text-right hidden sm:block">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
               Best
             </div>
-            <div className="font-mono text-sm font-bold text-amber-400 tabular-nums">
+            <div className="font-mono text-sm font-bold text-[var(--tone-amber)] tabular-nums">
               ${personalBest.toFixed(2)}
             </div>
           </div>
         </div>
       }
-      footerHint="Shortcuts: [SPACE] Pump Balloon  •  [ENTER] Bank Profit"
+      footerHint={
+        <span className="hidden sm:inline">
+          Shortcuts: [SPACE] Pump Balloon  •  [ENTER] Bank Profit
+        </span>
+      }
     >
       <style>{`
         @keyframes balloon-shake {
@@ -349,8 +377,8 @@ export function BalloonGamePage() {
           <Panel accent="sky">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-sky-400" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+                <SlidersHorizontal className="w-4 h-4 text-[var(--tone-sky)]" />
+                <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-primary)]">
                   Configuration
                 </h2>
               </div>
@@ -359,9 +387,9 @@ export function BalloonGamePage() {
 
             <div className="space-y-5">
               <div>
-                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
                   <span>Max Volatility (Pop Limit)</span>
-                  <span className="text-sky-400 font-bold">Limit ~{draftMaxVol}</span>
+                  <span className="text-[var(--tone-sky)] font-bold">Limit ~{draftMaxVol}</span>
                 </div>
                 <input
                   type="range"
@@ -372,15 +400,15 @@ export function BalloonGamePage() {
                   onChange={(e) => setDraftMaxVol(Number(e.target.value))}
                   className="terminal-range w-full"
                 />
-                <p className="text-[11px] text-slate-500 mt-1.5">
+                <p className="text-[11px] text-[var(--text-muted)] mt-1.5">
                   Lower limit increases early pop probability.
                 </p>
               </div>
 
               <div>
-                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
                   <span>Value per Pump</span>
-                  <span className="text-emerald-400 font-bold">${draftValuePerPump.toFixed(2)}</span>
+                  <span className="text-[var(--tone-emerald)] font-bold">${draftValuePerPump.toFixed(2)}</span>
                 </div>
                 <input
                   type="range"
@@ -394,9 +422,9 @@ export function BalloonGamePage() {
               </div>
 
               <div>
-                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
                   <span>Session Rounds</span>
-                  <span className="text-slate-200 font-bold">
+                  <span className="text-[var(--text-primary)] font-bold">
                     {draftMaxRounds === 0 ? 'Unlimited' : `${draftMaxRounds} Rounds`}
                   </span>
                 </div>
@@ -407,10 +435,10 @@ export function BalloonGamePage() {
                       type="button"
                       onClick={() => setDraftMaxRounds(val)}
                       className={cn(
-                        'py-1.5 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer',
+                        'min-h-[44px] py-2 rounded-xl text-xs font-mono font-semibold border transition-colors cursor-pointer',
                         draftMaxRounds === val
-                          ? 'bg-sky-500/20 border-sky-500/60 text-sky-300'
-                          : 'bg-[#06090f] border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                       )}
                     >
                       {val === 0 ? '∞' : val}
@@ -419,12 +447,12 @@ export function BalloonGamePage() {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-800/80 flex gap-2">
+              <div className="pt-2 border-t border-[var(--border-subtle)] flex gap-2">
                 <Button
                   type="button"
                   variant="primary"
-                  size="md"
-                  className="flex-1"
+                  size="lg"
+                  className="flex-1 min-h-[44px]"
                   onClick={() => startNewSession()}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -434,7 +462,8 @@ export function BalloonGamePage() {
                   <Button
                     type="button"
                     variant="secondary"
-                    size="md"
+                    size="lg"
+                    className="min-h-[44px]"
                     onClick={handleEndSession}
                     title="End session and view summary"
                   >
@@ -449,7 +478,7 @@ export function BalloonGamePage() {
           {/* Risk Appetite Telemetry Chart */}
           <Panel>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[11px] font-mono font-bold uppercase tracking-[0.16em] text-slate-400">
+              <h3 className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 Risk Appetite (Last 20)
               </h3>
               <Badge tone="neutral">Avg {stats.avgAllPumps} P</Badge>
@@ -460,36 +489,27 @@ export function BalloonGamePage() {
                   <BarChart data={chartData} margin={{ top: 6, right: 4, left: -24, bottom: 0 }}>
                     <YAxis
                       allowDecimals={false}
-                      tick={{ fill: '#64748b', fontSize: 10 }}
+                      stroke="var(--text-muted)"
+                      tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
-                      cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
-                      contentStyle={{
-                        backgroundColor: '#0c121e',
-                        border: '1px solid #1e293b',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        fontFamily: 'JetBrains Mono, monospace',
-                      }}
-                      formatter={(val: number, _name, item) => {
-                        const row = item.payload as BalloonHistoryItem;
-                        return [`${val} pumps (${row.success ? `$${row.value.toFixed(2)}` : 'POPPED'})`, `Round ${row.round}`];
-                      }}
+                      cursor={{ fill: 'var(--bg-surface-hover)' }}
+                      content={<BalloonChartTooltip />}
                     />
                     <Bar dataKey="pumps" radius={[4, 4, 0, 0]}>
                       {chartData.map((entry) => (
                         <Cell
                           key={entry.round}
-                          fill={entry.success ? '#38bdf8' : '#f43f5e'}
+                          fill={entry.success ? 'var(--tone-sky)' : 'var(--tone-rose)'}
                         />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+                <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                   Complete a round to plot pump telemetry
                 </div>
               )}
@@ -498,20 +518,20 @@ export function BalloonGamePage() {
         </div>
 
         {/* Right Stage: Interactive Balloon Lab */}
-        <div className="lg:col-span-8 flex flex-col gap-5">
-          <Panel className="flex-1 flex flex-col justify-between min-h-[500px] relative overflow-hidden">
+        <div className="lg:col-span-8 flex flex-col gap-5 order-first lg:order-none">
+          <Panel className="flex-1 flex flex-col justify-between min-h-[460px] sm:min-h-[500px] relative overflow-hidden">
             {sessionEnded ? (
               <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] text-[var(--tone-amber)] flex items-center justify-center mb-4">
                   <Trophy className="w-7 h-7" />
                 </div>
                 <Badge tone="emerald" className="mb-3">
                   Session Summary
                 </Badge>
-                <h2 className="text-2xl font-extrabold text-slate-50 tracking-tight mb-1">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight mb-1">
                   Risk Calibration Complete
                 </h2>
-                <p className="text-xs text-slate-400 mb-6">
+                <p className="text-xs text-[var(--text-secondary)] mb-6">
                   {history.length} rounds completed • Pop Limit ~{config.maxVol} • $
                   {config.valuePerPump.toFixed(2)}/pump
                 </p>
@@ -544,6 +564,7 @@ export function BalloonGamePage() {
                   type="button"
                   variant="primary"
                   size="lg"
+                  className="min-h-[44px]"
                   onClick={() => startNewSession()}
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -553,15 +574,15 @@ export function BalloonGamePage() {
             ) : (
               <>
                 {/* Top Stage HUD */}
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start justify-between gap-2 sm:gap-4">
                   <div>
-                    <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       Current Balloon Cash
                     </div>
                     <div
                       className={cn(
-                        'font-mono text-3xl font-black tracking-tight tabular-nums mt-0.5 transition-colors',
-                        isPopped ? 'text-rose-500' : 'text-slate-50'
+                        'font-mono text-2xl sm:text-3xl font-black tracking-tight tabular-nums mt-0.5 transition-colors',
+                        isPopped ? 'text-[var(--tone-rose)]' : 'text-[var(--text-primary)]'
                       )}
                     >
                       ${currentWager.toFixed(2)}
@@ -576,23 +597,23 @@ export function BalloonGamePage() {
                   </div>
 
                   <div className="text-right">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+                    <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       Exposure
                     </div>
-                    <div className="font-mono text-3xl font-black text-sky-400 tabular-nums mt-0.5">
-                      {pumps} <span className="text-xs font-semibold text-slate-500">PUMPS</span>
+                    <div className="font-mono text-2xl sm:text-3xl font-black text-[var(--tone-sky)] tabular-nums mt-0.5">
+                      {pumps} <span className="text-xs font-semibold text-[var(--text-muted)]">PUMPS</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Balloon Canvas */}
-                <div className="flex-1 flex flex-col items-center justify-center relative py-6 min-h-[300px]">
+                <div className="flex-1 flex flex-col items-center justify-center relative py-4 sm:py-6 min-h-[260px] sm:min-h-[300px]">
                   {isPopped && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none">
-                      <span className="text-5xl sm:text-6xl font-black text-rose-500 tracking-tighter uppercase drop-shadow-[0_0_24px_rgba(244,63,94,0.75)]">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none px-4 text-center">
+                      <span className="text-5xl sm:text-6xl font-black text-[var(--tone-rose)] tracking-tighter uppercase drop-shadow-sm">
                         POPPED!
                       </span>
-                      <span className="mt-2 font-mono text-xs text-rose-300/90 uppercase tracking-widest">
+                      <span className="mt-2 font-mono text-xs font-semibold text-[var(--tone-rose)] bg-[var(--bg-elevated)] border border-[var(--tone-rose-border)] px-3 py-1 rounded-full uppercase tracking-widest">
                         Lost ${currentWager.toFixed(2)} at {pumps} pumps
                       </span>
                     </div>
@@ -601,8 +622,8 @@ export function BalloonGamePage() {
                   <div className="relative flex flex-col items-center justify-center">
                     <div
                       style={{
-                        width: `${balloonSize}px`,
-                        height: `${balloonSize}px`,
+                        width: `min(${balloonSize}px, 66vw)`,
+                        height: `min(${balloonSize}px, 66vw)`,
                         transition:
                           'width 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)',
                       }}
@@ -624,32 +645,33 @@ export function BalloonGamePage() {
                     {/* Knot & Pump Valve */}
                     <div
                       className={cn(
-                        'w-4 h-3 bg-slate-600 rounded-b-md -mt-1 z-0 transition-opacity',
+                        'w-4 h-3 bg-[var(--text-muted)] rounded-b-md -mt-1 z-0 transition-opacity',
                         isPopped && 'opacity-0'
                       )}
                     />
-                    <div className="w-1 h-14 bg-slate-800 z-0" />
-                    <div className="w-16 h-2 rounded-full bg-slate-800/90 border border-slate-700" />
+                    <div className="w-1 h-12 sm:h-14 bg-[var(--border-strong)] z-0" />
+                    <div className="w-16 h-2 rounded-full bg-[var(--bg-inset)] border border-[var(--border-strong)]" />
                   </div>
                 </div>
 
                 {/* Action Controls */}
-                <div className="w-full max-w-lg mx-auto grid grid-cols-2 gap-4 pt-2">
+                <div className="w-full max-w-lg mx-auto grid grid-cols-2 gap-3 sm:gap-4 pt-2">
                   <button
                     type="button"
                     disabled={!roundActive}
                     onClick={handlePump}
                     className={cn(
-                      'rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] border border-sky-400/40 py-4 px-5 text-white transition-all shadow-lg shadow-sky-950/50 flex flex-col items-center gap-1 cursor-pointer',
-                      !roundActive && 'opacity-40 cursor-not-allowed'
+                      'min-h-[60px] rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] border border-sky-400/40 py-3.5 sm:py-4 px-4 sm:px-5 text-white transition-all shadow-sm flex flex-col items-center justify-center gap-1 cursor-pointer',
+                      !roundActive && 'opacity-45 cursor-not-allowed'
                     )}
                   >
-                    <span className="inline-flex items-center gap-2 text-lg font-black tracking-wide">
+                    <span className="inline-flex items-center gap-2 text-base sm:text-lg font-extrabold tracking-wide">
                       <Flame className="w-5 h-5" />
                       PUMP
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-sky-100/80">
-                      +${config.valuePerPump.toFixed(2)} • [Space]
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/85">
+                      +${config.valuePerPump.toFixed(2)}
+                      <span className="hidden sm:inline"> • [Space]</span>
                     </span>
                   </button>
 
@@ -658,16 +680,24 @@ export function BalloonGamePage() {
                     disabled={!roundActive || pumps === 0}
                     onClick={handleCollect}
                     className={cn(
-                      'rounded-xl bg-emerald-600/90 hover:bg-emerald-500 active:scale-[0.98] border border-emerald-400/40 py-4 px-5 text-white transition-all shadow-lg shadow-emerald-950/50 flex flex-col items-center gap-1 cursor-pointer',
-                      (!roundActive || pumps === 0) && 'opacity-40 cursor-not-allowed bg-slate-800 border-slate-700 hover:bg-slate-800'
+                      'min-h-[60px] rounded-xl active:scale-[0.98] border py-3.5 sm:py-4 px-4 sm:px-5 transition-all flex flex-col items-center justify-center gap-1',
+                      roundActive && pumps > 0
+                        ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400/40 text-white shadow-sm cursor-pointer'
+                        : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-muted)] opacity-60 cursor-not-allowed'
                     )}
                   >
-                    <span className="inline-flex items-center gap-2 text-lg font-black tracking-wide">
+                    <span className="inline-flex items-center gap-2 text-base sm:text-lg font-extrabold tracking-wide">
                       <PiggyBank className="w-5 h-5" />
                       BANK
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-100/80">
-                      Secure Profit • [Enter]
+                    <span
+                      className={cn(
+                        'font-mono text-[10px] uppercase tracking-widest',
+                        roundActive && pumps > 0 ? 'text-white/85' : 'text-[var(--text-muted)]'
+                      )}
+                    >
+                      Secure Profit
+                      <span className="hidden sm:inline"> • [Enter]</span>
                     </span>
                   </button>
                 </div>
@@ -678,19 +708,19 @@ export function BalloonGamePage() {
           {/* Trade History Strip */}
           <Panel padded={false} className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 Trade History ({history.length})
               </span>
               <div className="flex items-center gap-3 text-[11px] font-mono">
-                <span className="text-emerald-400">{stats.bankedCount} Banked</span>
-                <span className="text-slate-700">|</span>
-                <span className="text-rose-400">{stats.poppedCount} Popped</span>
+                <span className="text-[var(--tone-emerald)] font-medium">{stats.bankedCount} Banked</span>
+                <span className="text-[var(--border-strong)]">|</span>
+                <span className="text-[var(--tone-rose)] font-medium">{stats.poppedCount} Popped</span>
               </div>
             </div>
 
             {history.length === 0 ? (
-              <div className="py-3 text-center text-xs font-mono text-slate-600">
-                No completed balloons yet — press Pump or [Space] to begin.
+              <div className="py-3 text-center text-xs font-mono text-[var(--text-muted)]">
+                No completed balloons yet — press Pump to begin.
               </div>
             ) : (
               <div className="flex gap-2.5 overflow-x-auto pb-1">
@@ -698,21 +728,21 @@ export function BalloonGamePage() {
                   <div
                     key={item.round}
                     className={cn(
-                      'flex-shrink-0 w-18 rounded-lg px-2 py-2 border flex flex-col items-center justify-center font-mono',
+                      'flex-shrink-0 w-18 rounded-xl px-2 py-2 border flex flex-col items-center justify-center font-mono',
                       item.success
-                        ? 'bg-emerald-500/10 border-emerald-500/30'
-                        : 'bg-rose-500/10 border-rose-500/30'
+                        ? 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)]'
+                        : 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
                     )}
                   >
                     <span
                       className={cn(
                         'text-xs font-bold tabular-nums',
-                        item.success ? 'text-emerald-400' : 'text-rose-400'
+                        item.success ? 'text-[var(--tone-emerald)]' : 'text-[var(--tone-rose)]'
                       )}
                     >
                       {item.success ? `$${item.value.toFixed(2)}` : 'POP'}
                     </span>
-                    <span className="text-[10px] text-slate-500 mt-0.5">
+                    <span className="text-[10px] text-[var(--text-muted)] mt-0.5">
                       R{item.round} • {item.pumps}P
                     </span>
                   </div>

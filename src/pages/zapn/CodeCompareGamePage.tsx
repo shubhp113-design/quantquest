@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  CartesianGrid,
   YAxis,
   Tooltip,
 } from 'recharts';
@@ -133,6 +134,25 @@ function formatClock(totalSeconds: number): string {
   const m = String(Math.floor(clamped / 60)).padStart(2, '0');
   const s = String(clamped % 60).padStart(2, '0');
   return `${m}:${s}`;
+}
+
+function CodeCompareChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: number }>;
+  label?: string | number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const val = payload[0]?.value;
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-xs font-mono">
+      <div className="text-[var(--text-muted)] mb-0.5">Attempt #{label}</div>
+      <div className="font-semibold text-[var(--tone-amber)]">{val}% Accuracy</div>
+    </div>
+  );
 }
 
 export function CodeCompareGamePage() {
@@ -320,57 +340,65 @@ export function CodeCompareGamePage() {
       accentTone="amber"
       maxWidthClass="max-w-6xl"
       hud={
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
               {config.timerLimit > 0 ? 'Remaining' : 'Time'}
             </div>
             <div
               className={cn(
                 'font-mono text-base font-extrabold tabular-nums',
                 config.timerLimit > 0 && config.timerLimit - elapsedSec <= 10 && phase === 'active'
-                  ? 'text-rose-400'
-                  : 'text-slate-100'
+                  ? 'text-[var(--tone-rose)]'
+                  : 'text-[var(--text-primary)]'
               )}
             >
               {clockDisplay}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-amber-400">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--tone-amber)]">
               Speed
             </div>
-            <div className="font-mono text-base font-extrabold text-amber-400 tabular-nums">
-              {cpm} <span className="text-xs text-slate-500">CPM</span>
+            <div className="font-mono text-base font-extrabold text-[var(--tone-amber)] tabular-nums">
+              {cpm} <span className="text-xs text-[var(--text-muted)]">CPM</span>
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-6 w-px bg-[var(--border-subtle)] hidden sm:block" />
           <div className="text-right hidden sm:block">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
               Accuracy
             </div>
             <div
               className={cn(
                 'font-mono text-sm font-bold tabular-nums',
-                accuracy >= 95 ? 'text-emerald-400' : accuracy >= 80 ? 'text-amber-400' : 'text-rose-400'
+                accuracy >= 95
+                  ? 'text-[var(--tone-emerald)]'
+                  : accuracy >= 80
+                    ? 'text-[var(--tone-amber)]'
+                    : 'text-[var(--tone-rose)]'
               )}
             >
               {accuracy}%
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
               Score
             </div>
-            <div className="font-mono text-base font-extrabold text-slate-50 tabular-nums">
+            <div className="font-mono text-base font-extrabold text-[var(--text-primary)] tabular-nums">
               {score}
             </div>
           </div>
         </div>
       }
-      footerHint="Shortcuts: Press [1] [2] [3] [4] or click to select the exact matching code  •  -1 pt on error"
+      footerHint={
+        <span className="hidden sm:inline">
+          Shortcuts: Press [1] [2] [3] [4] or click to select the exact matching code  •  -1 pt on error
+        </span>
+      }
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column: Protocol Setup & Accuracy Trend */}
@@ -378,19 +406,21 @@ export function CodeCompareGamePage() {
           <Panel accent="amber">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
-                <Binary className="w-4 h-4 text-amber-400" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+                <Binary className="w-4 h-4 text-[var(--tone-amber)]" />
+                <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-primary)]">
                   Protocol Setup
                 </h2>
               </div>
-              <span className="font-mono text-[10px] text-amber-400">PB: {personalBest} pts</span>
+              <span className="font-mono text-[10px] font-semibold text-[var(--tone-amber)]">
+                PB: {personalBest} pts
+              </span>
             </div>
 
             <div className="space-y-5">
               <div>
-                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
                   <span>String Length</span>
-                  <span className="text-amber-400 font-bold">{draftLength} Chars</span>
+                  <span className="text-[var(--tone-amber)] font-bold">{draftLength} Chars</span>
                 </div>
                 <input
                   type="range"
@@ -404,9 +434,9 @@ export function CodeCompareGamePage() {
               </div>
 
               <div>
-                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
                   <span>Timer Mode</span>
-                  <span className="text-slate-200 font-bold">
+                  <span className="text-[var(--text-primary)] font-bold">
                     {draftTimerLimit === 0 ? 'Unlimited' : `${draftTimerLimit}s Sprint`}
                   </span>
                 </div>
@@ -421,10 +451,10 @@ export function CodeCompareGamePage() {
                       type="button"
                       onClick={() => setDraftTimerLimit(opt.val)}
                       className={cn(
-                        'py-1.5 rounded-lg text-xs font-mono font-semibold border transition-colors cursor-pointer',
+                        'min-h-[44px] py-2 rounded-xl text-xs font-mono font-semibold border transition-colors cursor-pointer',
                         draftTimerLimit === opt.val
-                          ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
-                          : 'bg-[#06090f] border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]'
+                          : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                       )}
                     >
                       {opt.label}
@@ -433,25 +463,25 @@ export function CodeCompareGamePage() {
                 </div>
               </div>
 
-              <label className="block rounded-lg bg-[#06090f] border border-slate-800/90 p-3.5 cursor-pointer">
+              <label className="block rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-3.5 min-h-[44px] cursor-pointer transition-colors">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-200">
-                    <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                    <ShieldAlert className="w-3.5 h-3.5 text-[var(--tone-amber)]" />
                     Strict Mode
                   </span>
                   <input
                     type="checkbox"
                     checked={draftStrict}
                     onChange={(e) => setDraftStrict(e.target.checked)}
-                    className="accent-amber-500 w-4 h-4 cursor-pointer"
+                    className="accent-[var(--accent)] w-4 h-4 cursor-pointer"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Introduces ambiguous lookalikes (<code className="text-amber-300">0/O</code>,{' '}
-                  <code className="text-amber-300">1/I/l</code>,{' '}
-                  <code className="text-amber-300">8/B</code>,{' '}
-                  <code className="text-amber-300">5/S</code>,{' '}
-                  <code className="text-amber-300">2/Z</code>) to stress visual precision.
+                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                  Introduces ambiguous lookalikes (<code className="text-[var(--tone-amber)] font-semibold">0/O</code>,{' '}
+                  <code className="text-[var(--tone-amber)] font-semibold">1/I/l</code>,{' '}
+                  <code className="text-[var(--tone-amber)] font-semibold">8/B</code>,{' '}
+                  <code className="text-[var(--tone-amber)] font-semibold">5/S</code>,{' '}
+                  <code className="text-[var(--tone-amber)] font-semibold">2/Z</code>) to stress visual precision.
                 </p>
               </label>
 
@@ -459,8 +489,8 @@ export function CodeCompareGamePage() {
                 <Button
                   type="button"
                   variant="primary"
-                  size="md"
-                  className="flex-1 bg-amber-600 hover:bg-amber-500 border-amber-500/50"
+                  size="lg"
+                  className="flex-1 min-h-[44px]"
                   onClick={startGame}
                 >
                   {phase === 'active' ? (
@@ -476,7 +506,13 @@ export function CodeCompareGamePage() {
                   )}
                 </Button>
                 {phase === 'active' && (
-                  <Button type="button" variant="secondary" size="md" onClick={finishSession}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    className="min-h-[44px]"
+                    onClick={finishSession}
+                  >
                     <Flag className="w-3.5 h-3.5" />
                     Finish
                   </Button>
@@ -488,7 +524,7 @@ export function CodeCompareGamePage() {
           {/* Accuracy Trend Chart */}
           <Panel>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500">
+              <h3 className="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 Accuracy Trend
               </h3>
               <Badge tone="amber">
@@ -499,31 +535,31 @@ export function CodeCompareGamePage() {
             <div className="h-32 w-full">
               {accSeries.length > 1 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={accSeries} margin={{ top: 6, right: 4, left: -28, bottom: 0 }}>
+                  <AreaChart data={accSeries} margin={{ top: 6, right: 4, left: 4, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="ccAccGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="var(--tone-amber)" stopOpacity={0.28} />
+                        <stop offset="95%" stopColor="var(--tone-amber)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
                     <YAxis domain={[0, 100]} hide />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0c121e',
-                        border: '1px solid #1e293b',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        fontFamily: 'JetBrains Mono, monospace',
-                      }}
-                      formatter={(val: number) => [`${val}%`, 'Accuracy']}
-                      labelFormatter={(label) => `Attempt #${label}`}
+                      cursor={{ stroke: 'var(--border-strong)' }}
+                      content={<CodeCompareChartTooltip />}
                     />
                     <Area
                       type="monotone"
                       dataKey="acc"
-                      stroke="#f59e0b"
-                      fill="rgba(245,158,11,0.14)"
+                      stroke="var(--tone-amber)"
+                      fill="url(#ccAccGrad)"
                       strokeWidth={2}
                       isAnimationActive={false}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+                <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                   Submit matches to plot accuracy curve
                 </div>
               )}
@@ -532,26 +568,31 @@ export function CodeCompareGamePage() {
         </div>
 
         {/* Right Column: Comparison Stage */}
-        <div className="lg:col-span-8 flex flex-col">
+        <div
+          className={cn(
+            'lg:col-span-8 flex flex-col',
+            phase !== 'idle' && 'order-first lg:order-none'
+          )}
+        >
           <Panel
             className={cn(
-              'flex-1 flex flex-col justify-between min-h-[500px] transition-colors duration-150',
-              flash === 'success' && 'bg-emerald-950/30 border-emerald-500/50',
-              flash === 'error' && 'bg-rose-950/30 border-rose-500/50'
+              'flex-1 flex flex-col justify-between min-h-[460px] sm:min-h-[500px] transition-colors duration-150',
+              flash === 'success' && 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)]',
+              flash === 'error' && 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
             )}
           >
             {phase === 'complete' ? (
               <div className="flex-1 flex flex-col items-center justify-center py-8 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] text-[var(--tone-amber)] flex items-center justify-center mb-4">
                   <Trophy className="w-7 h-7" />
                 </div>
                 <Badge tone="amber" className="mb-3">
                   Session Summary
                 </Badge>
-                <h2 className="text-2xl font-extrabold text-slate-50 tracking-tight mb-1">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight mb-1">
                   Verification Audit Complete
                 </h2>
-                <p className="text-xs text-slate-400 mb-6">
+                <p className="text-xs text-[var(--text-secondary)] mb-6">
                   {config.length}-char sequences • {config.strict ? 'Strict Lookalikes ON' : 'Standard Charset'} •{' '}
                   {formatClock(elapsedSec)} elapsed
                 </p>
@@ -572,7 +613,7 @@ export function CodeCompareGamePage() {
                   type="button"
                   variant="primary"
                   size="lg"
-                  className="bg-amber-600 hover:bg-amber-500 border-amber-500/50"
+                  className="min-h-[44px]"
                   onClick={startGame}
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -581,41 +622,41 @@ export function CodeCompareGamePage() {
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <Badge tone={config.strict ? 'rose' : 'amber'}>
                     {config.strict ? 'Strict Lookalikes' : 'Standard Set'} • {config.length} Chars
                   </Badge>
-                  <div className="font-mono text-xs text-slate-400 tabular-nums">
-                    Hits: <span className="text-emerald-400 font-bold">{correctCount}</span> /{' '}
+                  <div className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
+                    Hits: <span className="text-[var(--tone-emerald)] font-bold">{correctCount}</span> /{' '}
                     {attempts}
                   </div>
                 </div>
 
                 {/* Target Code Display */}
-                <div className="text-center my-8">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-slate-500 mb-4">
+                <div className="text-center my-6 sm:my-8 flex flex-col items-center">
+                  <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.2em] text-[var(--text-muted)] mb-3 sm:mb-4">
                     Identify Exact Match
                   </div>
-                  <div className="inline-flex items-center justify-center rounded-2xl bg-[#06090f] border border-slate-700/80 px-8 py-6 shadow-[0_12px_36px_rgba(0,0,0,0.45)] min-w-[260px]">
-                    <span className="font-mono text-3xl sm:text-5xl font-black tracking-[0.2em] text-slate-50 select-none">
+                  <div className="inline-flex items-center justify-center w-full max-w-md rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-strong)] px-4 sm:px-8 py-5 sm:py-6 shadow-sm">
+                    <span className="font-mono text-2xl sm:text-4xl lg:text-5xl font-black tracking-[0.12em] sm:tracking-[0.2em] text-[var(--text-primary)] select-none">
                       {targetCode}
                     </span>
                   </div>
                 </div>
 
                 {/* 4 Options Grid */}
-                <div className="w-full max-w-2xl mx-auto pb-4">
+                <div className="w-full max-w-2xl mx-auto pb-2 sm:pb-4">
                   {phase === 'idle' ? (
-                    <div className="rounded-xl bg-[#06090f] border border-slate-800/80 p-8 text-center">
-                      <p className="font-mono text-xs text-slate-400 mb-4">
+                    <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-6 sm:p-8 text-center">
+                      <p className="font-mono text-xs text-[var(--text-secondary)] mb-4">
                         Configure sequence length &amp; strict mode, then press{' '}
-                        <strong className="text-slate-200">Initialize Session</strong> to begin.
+                        <strong className="text-[var(--text-primary)]">Initialize Session</strong> to begin.
                       </p>
                       <Button
                         type="button"
                         variant="primary"
                         size="lg"
-                        className="bg-amber-600 hover:bg-amber-500 border-amber-500/50"
+                        className="min-h-[44px]"
                         onClick={startGame}
                       >
                         <Play className="w-4 h-4" />
@@ -623,18 +664,18 @@ export function CodeCompareGamePage() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
                       {options.map((opt, idx) => (
                         <button
                           key={`${idx}-${opt}`}
                           type="button"
                           onClick={() => handleGuess(opt)}
-                          className="group relative rounded-xl bg-[#080e1a] hover:bg-slate-800/90 border border-slate-800 border-b-4 border-b-slate-950 hover:border-amber-500/50 active:translate-y-0.5 active:border-b py-5 px-5 transition-all cursor-pointer flex items-center justify-center"
+                          className="group relative rounded-xl glass-pill hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] hover:border-[var(--tone-amber-border)] active:scale-[0.98] min-h-[56px] py-4 px-4 sm:pl-12 sm:pr-4 transition-all cursor-pointer flex items-center justify-center"
                         >
-                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md bg-slate-900 border border-slate-700/80 font-mono text-[11px] font-bold text-slate-400 group-hover:text-amber-400 group-hover:border-amber-500/40 flex items-center justify-center">
+                          <span className="hidden sm:inline-flex absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] font-mono text-[11px] font-bold text-[var(--text-muted)] group-hover:text-[var(--tone-amber)] group-hover:border-[var(--tone-amber-border)] items-center justify-center">
                             {idx + 1}
                           </span>
-                          <span className="font-mono text-xl sm:text-2xl font-bold tracking-[0.16em] text-slate-100 group-hover:text-white select-none">
+                          <span className="font-mono text-lg sm:text-xl font-bold tracking-[0.12em] sm:tracking-[0.16em] text-[var(--text-primary)] select-none">
                             {opt}
                           </span>
                         </button>

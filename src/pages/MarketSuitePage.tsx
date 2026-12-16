@@ -11,7 +11,6 @@ import {
   TrendingUp,
   TrendingDown,
   ShieldCheck,
-  Clock,
 } from 'lucide-react';
 import { readLocalJSON, writeLocalJSON } from '@/lib/storage';
 import { Panel, Badge, Button, MetricTile, PageHeader } from '@/components/ui/Primitives';
@@ -88,6 +87,7 @@ export function MarketSuitePage() {
       totalSessions,
       cumulativePnl,
       winRate,
+      winningSessions,
       bestPnl,
       diceCount: diceSessions.length,
       dicePnl,
@@ -106,23 +106,26 @@ export function MarketSuitePage() {
   return (
     <div>
       <PageHeader
-        title="TRADING"
-        accentWord="DESK"
-        accentColor="text-emerald-400"
-        subtitle="Market making, expected value pricing, and spread-execution simulation suite"
-        badge="MKT-06 • Desk Live"
+        title="Trading"
+        accentWord="Desk"
+        accentColor="text-[var(--tone-emerald)]"
+        subtitle="Market making, expected value pricing, and spread-execution simulations"
+        badge="Desk Live"
         badgeTone="emerald"
         backTo="/"
-        backLabel="Hub"
+        backLabel="Overview"
         actions={
           history.length > 0 ? (
             confirmReset ? (
-              <div className="flex items-center gap-2 rounded-lg bg-rose-950/50 border border-rose-500/30 px-3 py-1.5">
-                <span className="text-[11px] font-mono text-rose-300">Clear desk PnL?</span>
+              <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[var(--tone-rose-soft)] border border-[var(--tone-rose-border)] px-3 py-1.5">
+                <span className="text-xs font-medium text-[var(--tone-rose)]">
+                  Clear desk PnL?
+                </span>
                 <Button
                   type="button"
                   variant="danger"
                   size="sm"
+                  className="min-h-[44px]"
                   onClick={handleResetHistory}
                 >
                   Confirm
@@ -131,6 +134,7 @@ export function MarketSuitePage() {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  className="min-h-[44px]"
                   onClick={() => setConfirmReset(false)}
                 >
                   Cancel
@@ -140,7 +144,8 @@ export function MarketSuitePage() {
               <Button
                 type="button"
                 variant="secondary"
-                size="sm"
+                size="md"
+                className="min-h-[44px]"
                 onClick={() => setConfirmReset(true)}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -152,11 +157,11 @@ export function MarketSuitePage() {
       />
 
       {/* Aggregated Desk KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-7">
         <MetricTile
           label="Cumulative Sim PnL"
           value={formatCurrencySigned(stats.cumulativePnl)}
-          sublabel={stats.totalSessions > 0 ? 'NET' : 'NO TRADES'}
+          sublabel={stats.totalSessions > 0 ? 'Net' : 'No trades'}
           tone={
             stats.cumulativePnl > 0
               ? 'emerald'
@@ -169,7 +174,7 @@ export function MarketSuitePage() {
           label="Sessions Played"
           value={stats.totalSessions}
           sublabel={
-            stats.evRate !== null ? `${stats.evRate}% +EV` : 'DICE & CARDS'
+            stats.evRate !== null ? `${stats.evRate}% +EV` : 'Dice & Cards'
           }
           tone="sky"
         />
@@ -178,15 +183,15 @@ export function MarketSuitePage() {
           value={stats.totalSessions > 0 ? `${stats.winRate}%` : '—'}
           sublabel={
             stats.totalSessions > 0
-              ? `${history.filter((s) => s.netPnl > 0).length}/${stats.totalSessions} GREEN`
-              : 'PENDING'
+              ? `${stats.winningSessions}/${stats.totalSessions} green`
+              : 'Pending'
           }
           tone={stats.winRate >= 50 && stats.totalSessions > 0 ? 'emerald' : 'default'}
         />
         <MetricTile
           label="Best Session PnL"
           value={stats.bestPnl !== null ? formatCurrencySigned(stats.bestPnl) : '—'}
-          sublabel={stats.bestPnl !== null ? 'PEAK' : 'UNSET'}
+          sublabel={stats.bestPnl !== null ? 'Peak' : 'Unset'}
           tone={
             stats.bestPnl !== null && stats.bestPnl > 0
               ? 'amber'
@@ -197,61 +202,60 @@ export function MarketSuitePage() {
         />
       </div>
 
-      {/* Active Desks + Roadmap */}
+      {/* Active Simulation Desks */}
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-slate-500">
+        <h2 className="text-xs font-medium text-[var(--text-muted)]">
           Simulation Desks
         </h2>
-        <span className="text-[11px] font-mono text-slate-600">
+        <span className="text-xs font-mono text-[var(--text-muted)]">
           2 Active • 2 Roadmap
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-7">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mb-4">
         {/* Market Making Dice */}
         <Link
           to="/market/dice"
-          className="group relative rounded-xl bg-[#0c121e] border border-slate-800/90 border-t-2 border-t-emerald-500/80 p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:bg-[#0f1727] shadow-[0_8px_30px_rgba(0,0,0,0.35)]"
+          className="group glass-surface rounded-2xl border-t-2 border-t-[var(--tone-emerald)] p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--tone-emerald-border)]"
         >
           <div>
-            <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 transition-transform group-hover:scale-105">
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-11 h-11 rounded-xl bg-[var(--tone-emerald-soft)] border border-[var(--tone-emerald-border)] flex items-center justify-center text-[var(--tone-emerald)] transition-transform group-hover:scale-105">
                 <Dices className="w-5 h-5" />
               </div>
-              <div className="flex items-center gap-2">
-                <Badge tone="emerald">Active</Badge>
-                <span className="font-mono text-[10px] text-slate-600">SIM-01</span>
-              </div>
+              <Badge tone="emerald">Active</Badge>
             </div>
 
-            <h3 className="text-xl font-extrabold text-slate-50 tracking-tight mb-2 group-hover:text-white">
+            <h3 className="font-editorial text-xl font-medium text-[var(--text-primary)] tracking-tight mb-2">
               Market Making Dice
             </h3>
-            <p className="text-xs leading-relaxed text-slate-400 mb-5">
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-secondary)] mb-5">
               Calculate Expected Value (EV) with hidden dice (1–6), price quotes under random market
               events (High, Low, Ends, Even/Odd, Lucky 1), size positions against capital limits,
               and verify settlement PnL under clock pressure.
             </p>
 
-            <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#06090f]/80 border border-slate-800/80 p-3 mb-5 font-mono text-[11px]">
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3 mb-5 font-mono text-xs">
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Die EV</div>
-                <div className="text-slate-200 font-semibold mt-0.5">3.50</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Die EV</div>
+                <div className="text-[var(--text-primary)] font-semibold mt-0.5">3.50</div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Sessions</div>
-                <div className="text-slate-200 font-semibold mt-0.5">{stats.diceCount}</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Sessions</div>
+                <div className="text-[var(--text-primary)] font-semibold mt-0.5">
+                  {stats.diceCount}
+                </div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Cum. PnL</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Cum. PnL</div>
                 <div
                   className={cn(
                     'font-semibold mt-0.5',
                     stats.dicePnl > 0
-                      ? 'text-emerald-400'
+                      ? 'text-[var(--tone-emerald)]'
                       : stats.dicePnl < 0
-                        ? 'text-rose-400'
-                        : 'text-slate-400'
+                        ? 'text-[var(--tone-rose)]'
+                        : 'text-[var(--text-muted)]'
                   )}
                 >
                   {stats.diceCount > 0 ? formatCurrencySigned(stats.dicePnl) : '—'}
@@ -260,58 +264,57 @@ export function MarketSuitePage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3.5 border-t border-slate-800/80">
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-emerald-400 group-hover:text-emerald-300 transition-colors">
+          <div className="flex items-center justify-between pt-3.5 border-t border-[var(--border-subtle)]">
+            <span className="text-xs font-medium text-[var(--tone-emerald)] transition-colors">
               Launch Dice Desk
             </span>
-            <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--tone-emerald)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
           </div>
         </Link>
 
         {/* Market Making Cards */}
         <Link
           to="/market/cards"
-          className="group relative rounded-xl bg-[#0c121e] border border-slate-800/90 border-t-2 border-t-sky-500/80 p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/50 hover:bg-[#0f1727] shadow-[0_8px_30px_rgba(0,0,0,0.35)]"
+          className="group glass-surface rounded-2xl border-t-2 border-t-[var(--tone-sky)] p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--tone-sky-border)]"
         >
           <div>
-            <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 transition-transform group-hover:scale-105">
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-11 h-11 rounded-xl bg-[var(--tone-sky-soft)] border border-[var(--tone-sky-border)] flex items-center justify-center text-[var(--tone-sky)] transition-transform group-hover:scale-105">
                 <Spade className="w-5 h-5" />
               </div>
-              <div className="flex items-center gap-2">
-                <Badge tone="sky">Active</Badge>
-                <span className="font-mono text-[10px] text-slate-600">SIM-02</span>
-              </div>
+              <Badge tone="sky">Active</Badge>
             </div>
 
-            <h3 className="text-xl font-extrabold text-slate-50 tracking-tight mb-2 group-hover:text-white">
+            <h3 className="font-editorial text-xl font-medium text-[var(--text-primary)] tracking-tight mb-2">
               Market Making Cards
             </h3>
-            <p className="text-xs leading-relaxed text-slate-400 mb-5">
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-secondary)] mb-5">
               Trade hidden playing cards valued 2–14 (J=11, Q=12, K=13, A=14). Master suit-specific
               events (Red ♥♦ vs Black ♣♠), high/low cutoffs, parity filters, and Ace-zero shocks
               with wider card-variance quotes.
             </p>
 
-            <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#06090f]/80 border border-slate-800/80 p-3 mb-5 font-mono text-[11px]">
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3 mb-5 font-mono text-xs">
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Card EV</div>
-                <div className="text-slate-200 font-semibold mt-0.5">8.00</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Card EV</div>
+                <div className="text-[var(--text-primary)] font-semibold mt-0.5">8.00</div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Sessions</div>
-                <div className="text-slate-200 font-semibold mt-0.5">{stats.cardsCount}</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Sessions</div>
+                <div className="text-[var(--text-primary)] font-semibold mt-0.5">
+                  {stats.cardsCount}
+                </div>
               </div>
               <div>
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Cum. PnL</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Cum. PnL</div>
                 <div
                   className={cn(
                     'font-semibold mt-0.5',
                     stats.cardsPnl > 0
-                      ? 'text-emerald-400'
+                      ? 'text-[var(--tone-emerald)]'
                       : stats.cardsPnl < 0
-                        ? 'text-rose-400'
-                        : 'text-slate-400'
+                        ? 'text-[var(--tone-rose)]'
+                        : 'text-[var(--text-muted)]'
                   )}
                 >
                   {stats.cardsCount > 0 ? formatCurrencySigned(stats.cardsPnl) : '—'}
@@ -320,77 +323,54 @@ export function MarketSuitePage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3.5 border-t border-slate-800/80">
-            <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-sky-400 group-hover:text-sky-300 transition-colors">
+          <div className="flex items-center justify-between pt-3.5 border-t border-[var(--border-subtle)]">
+            <span className="text-xs font-medium text-[var(--tone-sky)] transition-colors">
               Launch Cards Desk
             </span>
-            <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            <ArrowUpRight className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--tone-sky)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
           </div>
         </Link>
+      </div>
 
-        {/* Roadmap: Order Book Sim */}
-        <div className="relative rounded-xl bg-[#090e18] border border-slate-800/70 p-6 flex flex-col justify-between opacity-75">
-          <div>
-            <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-slate-500">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge tone="neutral">
-                  <Lock className="w-2.5 h-2.5" />
-                  Roadmap
-                </Badge>
-                <span className="font-mono text-[10px] text-slate-600">SIM-03</span>
-              </div>
-            </div>
-
-            <h3 className="text-lg font-bold text-slate-300 tracking-tight mb-2">
-              Order Book Sim
-            </h3>
-            <p className="text-xs leading-relaxed text-slate-500 mb-5">
-              High-fidelity L2 depth-of-book simulation. Read order flow imbalance, spot liquidity
-              walls, and execute institutional block orders with minimal market impact and slippage.
-            </p>
+      {/* Compact Roadmap Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-7">
+        <div className="glass-surface rounded-2xl px-4 py-3.5 flex items-center gap-3.5 opacity-80">
+          <div className="w-9 h-9 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
+            <BarChart3 className="w-4 h-4" />
           </div>
-
-          <div className="flex items-center justify-between pt-3.5 border-t border-slate-800/60">
-            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-600">
-              Coming Soon • L2 Engine
-            </span>
-            <Clock className="w-3.5 h-3.5 text-slate-600" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                Order Book Sim
+              </h3>
+              <Badge tone="neutral" className="shrink-0">
+                <Lock className="w-2.5 h-2.5" />
+                Soon
+              </Badge>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+              L2 depth-of-book imbalance and block execution simulator
+            </p>
           </div>
         </div>
 
-        {/* Roadmap: Spread Scalper */}
-        <div className="relative rounded-xl bg-[#090e18] border border-slate-800/70 p-6 flex flex-col justify-between opacity-75">
-          <div>
-            <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center text-slate-500">
-                <Activity className="w-5 h-5" />
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge tone="neutral">
-                  <Lock className="w-2.5 h-2.5" />
-                  Roadmap
-                </Badge>
-                <span className="font-mono text-[10px] text-slate-600">SIM-04</span>
-              </div>
-            </div>
-
-            <h3 className="text-lg font-bold text-slate-300 tracking-tight mb-2">
-              Spread Scalper
-            </h3>
-            <p className="text-xs leading-relaxed text-slate-500 mb-5">
-              Rapid-fire two-sided bid/ask quoting under stochastic volatility. Capture bid-ask
-              spread while dynamically skewing quotes to manage inventory risk and adverse selection.
-            </p>
+        <div className="glass-surface rounded-2xl px-4 py-3.5 flex items-center gap-3.5 opacity-80">
+          <div className="w-9 h-9 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)] shrink-0">
+            <Activity className="w-4 h-4" />
           </div>
-
-          <div className="flex items-center justify-between pt-3.5 border-t border-slate-800/60">
-            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-600">
-              Coming Soon • Quoting Engine
-            </span>
-            <Clock className="w-3.5 h-3.5 text-slate-600" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                Spread Scalper
+              </h3>
+              <Badge tone="neutral" className="shrink-0">
+                <Lock className="w-2.5 h-2.5" />
+                Soon
+              </Badge>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+              Two-sided bid/ask quoting with inventory skew control
+            </p>
           </div>
         </div>
       </div>
@@ -399,10 +379,10 @@ export function MarketSuitePage() {
       <Panel accent="none">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+            <h3 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
               Recent Desk Sessions
             </h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
               Local audit log of completed market-making sessions
             </p>
           </div>
@@ -410,98 +390,190 @@ export function MarketSuitePage() {
         </div>
 
         {history.length === 0 ? (
-          <div className="rounded-lg bg-[#06090f]/80 border border-slate-800/80 py-10 px-6 text-center">
-            <p className="text-xs font-mono text-slate-400">
+          <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] py-10 px-6 text-center">
+            <p className="text-xs font-mono text-[var(--text-secondary)]">
               No completed trading sessions recorded yet.
             </p>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Complete a session in Market Making Dice or Cards to populate desk telemetry.
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Complete a session in Market Making Dice or Cards to populate desk history.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-800/90 text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                  <th className="py-2.5 pr-4">Date</th>
-                  <th className="py-2.5 pr-4">Desk</th>
-                  <th className="py-2.5 pr-4">Preset</th>
-                  <th className="py-2.5 pr-4">Rules</th>
-                  <th className="py-2.5 pr-4 text-right">Rounds</th>
-                  <th className="py-2.5 pr-4 text-right">+EV Rate</th>
-                  <th className="py-2.5 pr-4 text-right">Final Bal</th>
-                  <th className="py-2.5 text-right">Net PnL</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono text-xs">
-                {history.slice(0, 12).map((session) => {
-                  const evPct =
-                    session.tradesExecuted > 0
-                      ? `${Math.round((session.positiveEvTrades / session.tradesExecuted) * 100)}%`
-                      : '—';
-                  return (
-                    <tr key={session.id} className="hover:bg-slate-800/30 transition-colors">
-                      <td className="py-2.5 pr-4 text-slate-500 whitespace-nowrap">
-                        {formatShortDate(session.playedAt)}
-                      </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap">
+          <>
+            {/* Mobile Summary Cards */}
+            <div className="md:hidden space-y-2.5">
+              {history.slice(0, 12).map((session) => {
+                const evPct =
+                  session.tradesExecuted > 0
+                    ? `${Math.round((session.positiveEvTrades / session.tradesExecuted) * 100)}%`
+                    : '—';
+                return (
+                  <div
+                    key={session.id}
+                    className="glass-surface rounded-xl p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <Badge tone={session.mode === 'dice' ? 'emerald' : 'sky'}>
                           {session.mode === 'dice' ? 'Dice' : 'Cards'}
                         </Badge>
-                      </td>
-                      <td className="py-2.5 pr-4 text-slate-300 uppercase text-[11px]">
-                        {session.difficulty}
-                      </td>
-                      <td className="py-2.5 pr-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          {session.eventsEnabled && (
-                            <span className="rounded bg-violet-500/15 border border-violet-500/25 px-1.5 py-0.5 text-[10px] text-violet-300">
-                              Events
-                            </span>
-                          )}
-                          {session.pnlCheckEnabled && (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 border border-amber-500/25 px-1.5 py-0.5 text-[10px] text-amber-300">
-                              <ShieldCheck className="w-2.5 h-2.5" />
-                              Verify
-                            </span>
-                          )}
-                          {!session.eventsEnabled && !session.pnlCheckEnabled && (
-                            <span className="text-[11px] text-slate-600">Standard</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-4 text-right text-slate-400">
-                        {session.rounds}
-                      </td>
-                      <td className="py-2.5 pr-4 text-right text-slate-300">{evPct}</td>
-                      <td className="py-2.5 pr-4 text-right text-slate-300">
-                        ${session.finalBalance.toFixed(2)}
-                      </td>
-                      <td
+                        <span className="text-xs font-mono text-[var(--text-muted)]">
+                          {formatShortDate(session.playedAt)}
+                        </span>
+                        <span className="text-[11px] font-mono uppercase text-[var(--text-secondary)]">
+                          {session.difficulty}
+                        </span>
+                      </div>
+                      <span
                         className={cn(
-                          'py-2.5 text-right font-bold whitespace-nowrap',
+                          'inline-flex items-center gap-1 font-mono text-sm font-bold tabular-nums shrink-0',
                           session.netPnl > 0
-                            ? 'text-emerald-400'
+                            ? 'text-[var(--tone-emerald)]'
                             : session.netPnl < 0
-                              ? 'text-rose-400'
-                              : 'text-slate-400'
+                              ? 'text-[var(--tone-rose)]'
+                              : 'text-[var(--text-muted)]'
                         )}
                       >
-                        <span className="inline-flex items-center justify-end gap-1">
-                          {session.netPnl > 0 ? (
-                            <TrendingUp className="w-3 h-3" />
-                          ) : session.netPnl < 0 ? (
-                            <TrendingDown className="w-3 h-3" />
-                          ) : null}
-                          {formatCurrencySigned(session.netPnl)}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {session.netPnl > 0 ? (
+                          <TrendingUp className="w-3.5 h-3.5" />
+                        ) : session.netPnl < 0 ? (
+                          <TrendingDown className="w-3.5 h-3.5" />
+                        ) : null}
+                        {formatCurrencySigned(session.netPnl)}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-2.5 py-2 font-mono text-xs">
+                      <div>
+                        <div className="text-[10px] text-[var(--text-muted)]">Rounds</div>
+                        <div className="text-[var(--text-primary)] font-semibold">
+                          {session.rounds}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-[var(--text-muted)]">+EV Rate</div>
+                        <div className="text-[var(--text-primary)] font-semibold">{evPct}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] text-[var(--text-muted)]">Final Bal</div>
+                        <div className="text-[var(--text-primary)] font-semibold">
+                          ${session.finalBalance.toFixed(2)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {(session.eventsEnabled || session.pnlCheckEnabled) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {session.eventsEnabled && (
+                          <span className="rounded-md bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] px-2 py-0.5 text-[10px] font-medium text-[var(--tone-violet)]">
+                            Events
+                          </span>
+                        )}
+                        {session.pnlCheckEnabled && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] px-2 py-0.5 text-[10px] font-medium text-[var(--tone-amber)]">
+                            <ShieldCheck className="w-2.5 h-2.5" />
+                            Verify PnL
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)]">
+                    <th className="py-2.5 pr-4 font-medium">Date</th>
+                    <th className="py-2.5 pr-4 font-medium">Desk</th>
+                    <th className="py-2.5 pr-4 font-medium">Preset</th>
+                    <th className="py-2.5 pr-4 font-medium">Rules</th>
+                    <th className="py-2.5 pr-4 text-right font-medium">Rounds</th>
+                    <th className="py-2.5 pr-4 text-right font-medium">+EV Rate</th>
+                    <th className="py-2.5 pr-4 text-right font-medium">Final Bal</th>
+                    <th className="py-2.5 text-right font-medium">Net PnL</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] font-mono text-xs">
+                  {history.slice(0, 12).map((session) => {
+                    const evPct =
+                      session.tradesExecuted > 0
+                        ? `${Math.round((session.positiveEvTrades / session.tradesExecuted) * 100)}%`
+                        : '—';
+                    return (
+                      <tr
+                        key={session.id}
+                        className="hover:bg-[var(--bg-surface-hover)] transition-colors"
+                      >
+                        <td className="py-2.5 pr-4 text-[var(--text-muted)] whitespace-nowrap">
+                          {formatShortDate(session.playedAt)}
+                        </td>
+                        <td className="py-2.5 pr-4 whitespace-nowrap">
+                          <Badge tone={session.mode === 'dice' ? 'emerald' : 'sky'}>
+                            {session.mode === 'dice' ? 'Dice' : 'Cards'}
+                          </Badge>
+                        </td>
+                        <td className="py-2.5 pr-4 text-[var(--text-secondary)] uppercase text-[11px]">
+                          {session.difficulty}
+                        </td>
+                        <td className="py-2.5 pr-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            {session.eventsEnabled && (
+                              <span className="rounded-md bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] px-1.5 py-0.5 text-[10px] text-[var(--tone-violet)]">
+                                Events
+                              </span>
+                            )}
+                            {session.pnlCheckEnabled && (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] px-1.5 py-0.5 text-[10px] text-[var(--tone-amber)]">
+                                <ShieldCheck className="w-2.5 h-2.5" />
+                                Verify
+                              </span>
+                            )}
+                            {!session.eventsEnabled && !session.pnlCheckEnabled && (
+                              <span className="text-[11px] text-[var(--text-muted)]">
+                                Standard
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--text-secondary)]">
+                          {session.rounds}
+                        </td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--text-secondary)]">
+                          {evPct}
+                        </td>
+                        <td className="py-2.5 pr-4 text-right text-[var(--text-primary)]">
+                          ${session.finalBalance.toFixed(2)}
+                        </td>
+                        <td
+                          className={cn(
+                            'py-2.5 text-right font-bold whitespace-nowrap',
+                            session.netPnl > 0
+                              ? 'text-[var(--tone-emerald)]'
+                              : session.netPnl < 0
+                                ? 'text-[var(--tone-rose)]'
+                                : 'text-[var(--text-muted)]'
+                          )}
+                        >
+                          <span className="inline-flex items-center justify-end gap-1">
+                            {session.netPnl > 0 ? (
+                              <TrendingUp className="w-3 h-3" />
+                            ) : session.netPnl < 0 ? (
+                              <TrendingDown className="w-3 h-3" />
+                            ) : null}
+                            {formatCurrencySigned(session.netPnl)}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Panel>
     </div>

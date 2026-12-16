@@ -32,11 +32,10 @@ type ZapNGameKey =
   | 'theswitch'
   | 'stockmaster';
 
-type AccentTone = 'sky' | 'violet' | 'emerald' | 'amber' | 'rose' | 'cyan';
+type AccentTone = 'sky' | 'violet' | 'emerald' | 'amber' | 'rose' | 'accent';
 
 interface ZapNGameMeta {
   id: ZapNGameKey;
-  code: string;
   to: string;
   title: string;
   domain: string;
@@ -51,7 +50,6 @@ interface ZapNGameMeta {
 const ZAPN_GAMES: ZapNGameMeta[] = [
   {
     id: 'balloon',
-    code: 'ZAP-01',
     to: '/zap-n/balloon',
     title: 'Balloon Game',
     domain: 'Risk vs Reward',
@@ -59,13 +57,12 @@ const ZAPN_GAMES: ZapNGameMeta[] = [
       'Calibrate marginal risk under unknown pop thresholds. Pump to compound exposure or bank before rupture.',
     icon: Flame,
     tone: 'sky',
-    iconBg: 'bg-sky-500/15 border-sky-500/30 text-sky-400',
-    hoverBorder: 'hover:border-sky-500/50',
-    ctaColor: 'group-hover:text-sky-400',
+    iconBg: 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]',
+    hoverBorder: 'hover:border-[var(--tone-sky-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-sky)]',
   },
   {
     id: 'skyscraper',
-    code: 'ZAP-02',
     to: '/zap-n/skyscraper',
     title: 'Skyscraper',
     domain: 'Logic & Planning',
@@ -73,13 +70,13 @@ const ZAPN_GAMES: ZapNGameMeta[] = [
       'Tower-of-London spatial planning. Replicate the target multi-peg block configuration in minimum moves.',
     icon: Building2,
     tone: 'violet',
-    iconBg: 'bg-violet-500/15 border-violet-500/30 text-violet-400',
-    hoverBorder: 'hover:border-violet-500/50',
-    ctaColor: 'group-hover:text-violet-400',
+    iconBg:
+      'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)] text-[var(--tone-violet)]',
+    hoverBorder: 'hover:border-[var(--tone-violet-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-violet)]',
   },
   {
     id: 'shapeshift',
-    code: 'ZAP-03',
     to: '/zap-n/shapeshift',
     title: 'Shape Shift',
     domain: 'Rapid Attention',
@@ -87,13 +84,13 @@ const ZAPN_GAMES: ZapNGameMeta[] = [
       'High-frequency visual discrimination. Map geometric cues to directional inputs under strict latency telemetry.',
     icon: Shapes,
     tone: 'emerald',
-    iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-    hoverBorder: 'hover:border-emerald-500/50',
-    ctaColor: 'group-hover:text-emerald-400',
+    iconBg:
+      'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)]',
+    hoverBorder: 'hover:border-[var(--tone-emerald-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-emerald)]',
   },
   {
     id: 'codecompare',
-    code: 'ZAP-04',
     to: '/zap-n/codecompare',
     title: 'Code Compare',
     domain: 'Data Accuracy',
@@ -101,13 +98,13 @@ const ZAPN_GAMES: ZapNGameMeta[] = [
       'Identify the exact matching alphanumeric sequence among near-identical distractors and ambiguous lookalikes.',
     icon: Binary,
     tone: 'amber',
-    iconBg: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-    hoverBorder: 'hover:border-amber-500/50',
-    ctaColor: 'group-hover:text-amber-400',
+    iconBg:
+      'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]',
+    hoverBorder: 'hover:border-[var(--tone-amber-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-amber)]',
   },
   {
     id: 'pincode',
-    code: 'ZAP-05',
     to: '/zap-n/pincode',
     title: 'Pin Code',
     domain: 'Working Memory',
@@ -115,41 +112,39 @@ const ZAPN_GAMES: ZapNGameMeta[] = [
       'Recall flashed numeric sequences across direct, reverse, and ascending sorted retrieval protocols.',
     icon: Lock,
     tone: 'rose',
-    iconBg: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-    hoverBorder: 'hover:border-rose-500/50',
-    ctaColor: 'group-hover:text-rose-400',
+    iconBg:
+      'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]',
+    hoverBorder: 'hover:border-[var(--tone-rose-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-rose)]',
   },
   {
     id: 'numberbox',
-    code: 'ZAP-06',
     to: '/zap-n/numberbox',
     title: 'Number Box',
     domain: 'Mental Math',
     description:
       'Combine constrained integer sets with arithmetic operators to hit exact target values under pressure.',
     icon: Sigma,
-    tone: 'cyan',
-    iconBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
-    hoverBorder: 'hover:border-cyan-500/50',
-    ctaColor: 'group-hover:text-cyan-400',
+    tone: 'sky',
+    iconBg: 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]',
+    hoverBorder: 'hover:border-[var(--tone-sky-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-sky)]',
   },
   {
     id: 'figureitout',
-    code: 'ZAP-07',
     to: '/zap-n/figureitout',
     title: 'Figure It Out',
     domain: 'Inductive Reasoning',
     description:
       'Deduce latent classification rules across shape, color, and count attributes from live binary feedback.',
     icon: HelpCircle,
-    tone: 'rose',
-    iconBg: 'bg-pink-500/15 border-pink-500/30 text-pink-400',
-    hoverBorder: 'hover:border-pink-500/50',
-    ctaColor: 'group-hover:text-pink-400',
+    tone: 'accent',
+    iconBg: 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]',
+    hoverBorder: 'hover:border-[var(--accent-border)]',
+    ctaColor: 'group-hover:text-[var(--accent)]',
   },
   {
     id: 'theswitch',
-    code: 'ZAP-08',
     to: '/zap-n/theswitch',
     title: 'The Switch',
     domain: 'Task Switching',
@@ -157,23 +152,24 @@ const ZAPN_GAMES: ZapNGameMeta[] = [
       'Rapidly alternate between competing mathematical and logical classification rules with minimal switch cost.',
     icon: ArrowLeftRight,
     tone: 'amber',
-    iconBg: 'bg-yellow-500/15 border-yellow-500/30 text-yellow-400',
-    hoverBorder: 'hover:border-yellow-500/50',
-    ctaColor: 'group-hover:text-yellow-400',
+    iconBg:
+      'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]',
+    hoverBorder: 'hover:border-[var(--tone-amber-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-amber)]',
   },
   {
     id: 'stockmaster',
-    code: 'ZAP-09',
     to: '/zap-n/stockmaster',
     title: 'Stock Master',
     domain: 'Reaction Timing',
     description:
       'Monitor moving market indicators and execute precision entries exactly when signals align with optimal zones.',
     icon: TrendingUp,
-    tone: 'cyan',
-    iconBg: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
-    hoverBorder: 'hover:border-cyan-500/50',
-    ctaColor: 'group-hover:text-cyan-400',
+    tone: 'emerald',
+    iconBg:
+      'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)]',
+    hoverBorder: 'hover:border-[var(--tone-emerald-border)]',
+    ctaColor: 'group-hover:text-[var(--tone-emerald)]',
   },
 ];
 
@@ -237,33 +233,43 @@ export function ZapNSuitePage() {
   }, []);
 
   const recordedCount = ZAPN_GAMES.filter((g) => formatPersonalBest(g.id, pbMap[g.id]) !== null).length;
+  const completionPct = Math.round((recordedCount / ZAPN_GAMES.length) * 100);
 
   return (
     <div>
       <PageHeader
-        title="ZAP-N"
-        accentWord="SUITE"
-        accentColor="text-amber-400"
+        title="Zap-N"
+        accentWord="Suite"
+        accentColor="text-[var(--tone-amber)]"
         subtitle="Full 9-module quantitative cognitive assessment battery"
         badge="Cognitive Battery"
         badgeTone="amber"
         backTo="/"
-        backLabel="Return to Desk"
+        backLabel="Overview"
       />
 
-      {/* Telemetry Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
-        <MetricTile label="Assessment Modules" value={ZAPN_GAMES.length} sublabel="ACTIVE" tone="amber" />
+      {/* Telemetry Summary Strip (deduplicated 3-tile layout) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 mb-7">
+        <MetricTile
+          label="Assessment Battery"
+          value={ZAPN_GAMES.length}
+          sublabel="Cognitive domains"
+          tone="amber"
+        />
         <MetricTile
           label="Benchmarks Logged"
           value={`${recordedCount}/${ZAPN_GAMES.length}`}
-          sublabel="LOCAL PB"
+          sublabel="Local personal bests"
           tone={recordedCount > 0 ? 'emerald' : 'default'}
         />
-        <MetricTile label="Cognitive Domains" value={9} sublabel="PROFILED" tone="sky" />
         <MetricTile
-          label="Protocol Status"
-          value={recordedCount === ZAPN_GAMES.length ? 'COMPLETE' : 'READY'}
+          label="Battery Coverage"
+          value={`${completionPct}%`}
+          sublabel={
+            recordedCount === ZAPN_GAMES.length
+              ? 'Complete'
+              : `${ZAPN_GAMES.length - recordedCount} remaining`
+          }
           tone={recordedCount === ZAPN_GAMES.length ? 'emerald' : 'violet'}
         />
       </div>
@@ -279,7 +285,7 @@ export function ZapNSuitePage() {
               key={game.id}
               to={game.to}
               className={cn(
-                'group relative rounded-xl bg-[#0c121e] border border-slate-800/90 p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0f1727]',
+                'group glass-surface rounded-2xl p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-hover)]',
                 game.hoverBorder
               )}
             >
@@ -287,40 +293,39 @@ export function ZapNSuitePage() {
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div
                     className={cn(
-                      'w-10 h-10 rounded-lg border flex items-center justify-center transition-transform group-hover:scale-105',
+                      'w-10 h-10 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-105',
                       game.iconBg
                     )}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge tone={game.tone}>{game.domain}</Badge>
-                    <span className="font-mono text-[10px] text-slate-600">{game.code}</span>
-                  </div>
+                  <Badge tone={game.tone}>{game.domain}</Badge>
                 </div>
 
-                <h2 className="text-lg font-bold text-slate-100 tracking-tight mb-1.5 group-hover:text-white">
+                <h2 className="font-editorial text-lg font-medium text-[var(--text-primary)] tracking-tight mb-1.5">
                   {game.title}
                 </h2>
-                <p className="text-xs leading-relaxed text-slate-400 mb-5">{game.description}</p>
+                <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-secondary)] mb-5">
+                  {game.description}
+                </p>
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-800/70">
+              <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
                 {pbDisplay ? (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-emerald-400">
-                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--tone-emerald)]">
+                    <Trophy className="w-3.5 h-3.5 text-[var(--tone-amber)]" />
                     PB: {pbDisplay}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-600">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
                     <Zap className="w-3 h-3" />
-                    No PB recorded
+                    No PB yet
                   </span>
                 )}
 
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-400 transition-colors',
+                    'inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] transition-colors',
                     game.ctaColor
                   )}
                 >

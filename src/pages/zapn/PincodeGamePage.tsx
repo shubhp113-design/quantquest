@@ -74,6 +74,28 @@ function updateZapnPB(score: number) {
   }
 }
 
+function PincodeChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: number; payload?: { mode?: string } }>;
+  label?: string | number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0];
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-xs font-mono">
+      <div className="text-[var(--text-muted)] mb-0.5">
+        Session {label}
+        {item?.payload?.mode ? ` · ${item.payload.mode}` : ''}
+      </div>
+      <div className="font-semibold text-[var(--tone-rose)]">{item?.value} pts</div>
+    </div>
+  );
+}
+
 export function PincodeGamePage() {
   const [logs, setLogs] = useState<PincodeLog[]>(() =>
     readLocalJSON<PincodeLog[]>(MEM_LOGS_KEY, [])
@@ -441,19 +463,19 @@ export function PincodeGamePage() {
       accentTone="rose"
       hud={
         phase === 'playing' ? (
-          <div className="flex items-center gap-4 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4 text-xs font-mono">
             <Badge tone="rose">{modeBadgeLabel}</Badge>
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 uppercase text-[10px]">Len</span>
-              <span className="font-bold text-slate-100">{seqLength}</span>
+              <span className="text-[var(--text-muted)] uppercase text-[10px]">Len</span>
+              <span className="font-bold text-[var(--text-primary)]">{seqLength}</span>
             </div>
             {isCombined && (
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 uppercase text-[10px]">Time</span>
+                <span className="text-[var(--text-muted)] uppercase text-[10px]">Time</span>
                 <span
                   className={cn(
                     'font-bold tabular-nums',
-                    timeLeft <= 10 ? 'text-rose-400 animate-pulse' : 'text-amber-400'
+                    timeLeft <= 10 ? 'text-[var(--tone-rose)] animate-pulse' : 'text-[var(--tone-amber)]'
                   )}
                 >
                   {timeLeft}s
@@ -461,28 +483,30 @@ export function PincodeGamePage() {
               </div>
             )}
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 uppercase text-[10px]">Score</span>
-              <span className="font-bold text-emerald-400 tabular-nums">{score}</span>
+              <span className="text-[var(--text-muted)] uppercase text-[10px]">Score</span>
+              <span className="font-bold text-[var(--tone-emerald)] tabular-nums">{score}</span>
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-4 text-xs font-mono">
+          <div className="flex items-center gap-3.5 sm:gap-4 text-xs font-mono">
             <div className="flex items-center gap-1.5">
-              <Trophy className="w-3.5 h-3.5 text-amber-400" />
-              <span className="text-slate-500 uppercase text-[10px]">Best</span>
-              <span className="font-bold text-slate-100 tabular-nums">{highScore}</span>
+              <Trophy className="w-3.5 h-3.5 text-[var(--tone-amber)]" />
+              <span className="text-[var(--text-muted)] uppercase text-[10px]">Best</span>
+              <span className="font-bold text-[var(--text-primary)] tabular-nums">{highScore}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-500 uppercase text-[10px]">Sessions</span>
-              <span className="font-bold text-slate-300 tabular-nums">{logs.length}</span>
+              <span className="text-[var(--text-muted)] uppercase text-[10px]">Sessions</span>
+              <span className="font-bold text-[var(--text-secondary)] tabular-nums">{logs.length}</span>
             </div>
           </div>
         )
       }
       footerHint={
-        phase === 'playing'
-          ? 'Keyboard: 0–9 to input · Backspace to erase · Enter to submit'
-          : 'Adaptive span: 4–8 digits · +1 correct, −1 wrong'
+        <span className="hidden sm:inline">
+          {phase === 'playing'
+            ? 'Keyboard: 0–9 to input · Backspace to erase · Enter to submit'
+            : 'Adaptive span: 4–8 digits · +1 correct, −1 wrong'}
+        </span>
       }
     >
       {phase === 'dashboard' && (
@@ -491,14 +515,14 @@ export function PincodeGamePage() {
           <div className="lg:col-span-5 space-y-5">
             <Panel accent="rose">
               <div className="flex items-center gap-3.5 mb-6">
-                <div className="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                <div className="w-11 h-11 rounded-xl bg-[var(--tone-rose-soft)] border border-[var(--tone-rose-border)] flex items-center justify-center text-[var(--tone-rose)]">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-50">
-                    PINCODE PROTOCOL
+                  <h2 className="font-editorial text-xl font-medium tracking-tight text-[var(--text-primary)]">
+                    Pincode Protocol
                   </h2>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--text-muted)]">
                     Short-Term Numerical Recall
                   </p>
                 </div>
@@ -506,63 +530,67 @@ export function PincodeGamePage() {
 
               <div className="space-y-3">
                 <button
+                  type="button"
                   onClick={() => startGame('repeat')}
-                  className="w-full text-left p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-900 transition-all group cursor-pointer"
+                  className="w-full min-h-[44px] text-left p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] hover:border-[var(--tone-sky-border)] hover:bg-[var(--bg-surface-hover)] transition-all group cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-100 group-hover:text-sky-400 transition-colors">
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-primary)] group-hover:text-[var(--tone-sky)] transition-colors">
                       Direct Entry
                     </span>
                     <Badge tone="sky">Practice</Badge>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Memorize and input the digit sequence in exact order.
                   </p>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => startGame('reverse')}
-                  className="w-full text-left p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-rose-500/50 hover:bg-slate-900 transition-all group cursor-pointer"
+                  className="w-full min-h-[44px] text-left p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] hover:border-[var(--tone-rose-border)] hover:bg-[var(--bg-surface-hover)] transition-all group cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-100 group-hover:text-rose-400 transition-colors">
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-primary)] group-hover:text-[var(--tone-rose)] transition-colors">
                       Reverse Entry
                     </span>
                     <Badge tone="rose">Practice</Badge>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Input the security code backwards (123 → 321).
                   </p>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => startGame('sort')}
-                  className="w-full text-left p-4 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-amber-500/50 hover:bg-slate-900 transition-all group cursor-pointer"
+                  className="w-full min-h-[44px] text-left p-4 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] hover:border-[var(--tone-amber-border)] hover:bg-[var(--bg-surface-hover)] transition-all group cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-100 group-hover:text-amber-400 transition-colors">
+                    <span className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-primary)] group-hover:text-[var(--tone-amber)] transition-colors">
                       Sorted Entry
                     </span>
                     <Badge tone="amber">Practice</Badge>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     Reorder flashed digits lowest to highest (315 → 135).
                   </p>
                 </button>
 
-                <div className="h-px bg-slate-800 my-4" />
+                <div className="h-px bg-[var(--border-subtle)] my-4" />
 
                 <button
+                  type="button"
                   onClick={() => startGame('combined')}
-                  className="w-full text-left p-4 rounded-xl bg-rose-950/25 border border-rose-500/30 hover:border-rose-400/70 hover:bg-rose-950/40 transition-all group cursor-pointer"
+                  className="w-full min-h-[44px] text-left p-4 rounded-xl bg-[var(--tone-rose-soft)] border border-[var(--tone-rose-border)] hover:border-[var(--tone-rose)] transition-all group cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-white group-hover:text-rose-300 transition-colors">
+                    <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--tone-rose)] transition-colors">
                       Realistic Mode
                     </span>
                     <Badge tone="rose">Exam Mode</Badge>
                   </div>
-                  <p className="text-xs text-rose-200/70 leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                     3 sequential rounds (Direct → Reverse → Sorted). 60s each with adaptive digit span (4–8).
                   </p>
                 </button>
@@ -579,10 +607,10 @@ export function PincodeGamePage() {
 
             <Panel className="h-60 flex flex-col">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                   Retention Trend
                 </h3>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">
                   {logs.length > 0 ? `Last ${logs.length} runs` : 'No sessions yet'}
                 </span>
               </div>
@@ -592,39 +620,34 @@ export function PincodeGamePage() {
                     <AreaChart data={chartData} margin={{ top: 6, right: 8, bottom: 0, left: -24 }}>
                       <defs>
                         <linearGradient id="pincodeGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
+                          <stop offset="5%" stopColor="var(--tone-rose)" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="var(--tone-rose)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+                      <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
                       <YAxis
-                        tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                        stroke="var(--text-muted)"
+                        tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                         axisLine={false}
                         tickLine={false}
                         allowDecimals={false}
                       />
                       <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#0c121e',
-                          borderColor: '#1e293b',
-                          borderRadius: '0.5rem',
-                          fontSize: '12px',
-                          fontFamily: 'JetBrains Mono',
-                        }}
-                        labelStyle={{ color: '#94a3b8' }}
+                        cursor={{ stroke: 'var(--border-strong)' }}
+                        content={<PincodeChartTooltip />}
                       />
                       <Area
                         type="monotone"
                         dataKey="score"
-                        stroke="#f43f5e"
+                        stroke="var(--tone-rose)"
                         strokeWidth={2}
                         fill="url(#pincodeGrad)"
-                        dot={{ r: 3, fill: '#f43f5e' }}
+                        dot={{ r: 3, fill: 'var(--tone-rose)' }}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+                  <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                     Complete a session to populate retention telemetry
                   </div>
                 )}
@@ -634,16 +657,17 @@ export function PincodeGamePage() {
             <Panel>
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <History className="w-3.5 h-3.5 text-slate-500" />
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                  <History className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                  <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                     Recent Audit Logs
                   </h3>
                 </div>
                 {logs.length > 0 && (
                   <button
+                    type="button"
                     onClick={handleResetData}
                     onBlur={() => setConfirmReset(false)}
-                    className="text-[10px] font-bold uppercase tracking-[0.14em] text-rose-400 hover:text-rose-300 cursor-pointer"
+                    className="min-h-[44px] px-3 inline-flex items-center rounded-xl text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--tone-rose)] hover:bg-[var(--tone-rose-soft)] transition-colors cursor-pointer"
                   >
                     {confirmReset ? 'Confirm Reset?' : 'Reset Data'}
                   </button>
@@ -651,7 +675,7 @@ export function PincodeGamePage() {
               </div>
 
               {logs.length === 0 ? (
-                <p className="text-xs font-mono text-slate-600 py-4 text-center">
+                <p className="text-xs font-mono text-[var(--text-muted)] py-4 text-center">
                   No recorded sessions in local storage.
                 </p>
               ) : (
@@ -659,22 +683,22 @@ export function PincodeGamePage() {
                   {[...logs].reverse().map((entry) => (
                     <div
                       key={entry.id}
-                      className="rounded-lg bg-slate-900/70 border border-slate-800/80 px-3.5 py-2.5 flex items-center justify-between"
+                      className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3.5 py-2.5 flex items-center justify-between"
                     >
                       <div>
-                        <span className="block text-[10px] font-mono text-slate-500">
+                        <span className="block text-[10px] font-mono text-[var(--text-muted)]">
                           {entry.date}
                         </span>
                         <span
                           className={cn(
                             'text-xs font-bold',
-                            entry.isExam ? 'text-rose-400' : 'text-slate-200'
+                            entry.isExam ? 'text-[var(--tone-rose)]' : 'text-[var(--text-primary)]'
                           )}
                         >
                           {entry.mode}
                         </span>
                       </div>
-                      <span className="font-mono text-lg font-extrabold text-slate-100 tabular-nums">
+                      <span className="font-mono text-lg font-extrabold text-[var(--text-primary)] tabular-nums">
                         {entry.score}
                       </span>
                     </div>
@@ -688,21 +712,21 @@ export function PincodeGamePage() {
 
       {phase === 'playing' && (
         <div className="max-w-lg mx-auto">
-          <Panel accent="rose" className="space-y-6">
+          <Panel accent="rose" className="space-y-4 sm:space-y-6">
             {/* Exam timer bar */}
             {isCombined && (
               <div>
-                <div className="flex justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-slate-400 mb-1.5">
+                <div className="flex justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-secondary)] mb-1.5">
                   <span>
                     Round {round}/3 · {ROUND_CONFIG[round].shortLabel}
                   </span>
-                  <span className={timeLeft <= 10 ? 'text-rose-400 font-bold' : ''}>
+                  <span className={timeLeft <= 10 ? 'text-[var(--tone-rose)] font-bold' : ''}>
                     {timeLeft}s remaining
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[var(--bg-inset)] border border-[var(--border-subtle)] overflow-hidden">
                   <div
-                    className="h-full bg-rose-500 transition-all duration-1000 ease-linear"
+                    className="h-full bg-[var(--tone-rose)] transition-all duration-1000 ease-linear"
                     style={{ width: `${(timeLeft / 60) * 100}%` }}
                   />
                 </div>
@@ -710,8 +734,8 @@ export function PincodeGamePage() {
             )}
 
             {/* Flash & Input Display */}
-            <div className="h-44 rounded-2xl bg-[#06090f] border border-slate-800 flex flex-col items-center justify-center relative overflow-hidden">
-              <div className="absolute top-3 left-4 text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="min-h-[10rem] sm:h-44 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-strong)] flex flex-col items-center justify-center relative overflow-hidden py-7 px-2">
+              <div className="absolute top-3 left-4 text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 {isDisplaying
                   ? 'Memorize Sequence'
                   : feedback
@@ -725,44 +749,47 @@ export function PincodeGamePage() {
                 flashedDigit !== null ? (
                   <span
                     key={flashedDigit.key}
-                    className="font-mono text-8xl font-black text-white select-none animate-pulse"
+                    className="font-mono text-7xl sm:text-8xl font-black text-[var(--text-primary)] select-none animate-pulse"
                   >
                     {flashedDigit.val}
                   </span>
                 ) : (
-                  <span className="w-3 h-3 rounded-full bg-slate-700" />
+                  <span className="w-3 h-3 rounded-full bg-[var(--border-strong)]" />
                 )
               ) : feedback ? (
                 feedback.kind === 'correct' ? (
-                  <div className="flex items-center gap-3 text-emerald-400">
-                    <CheckCircle2 className="w-12 h-12" />
+                  <div className="flex items-center gap-3 text-[var(--tone-emerald)]">
+                    <CheckCircle2 className="w-10 h-10 sm:w-12 sm:h-12" />
                     <span className="font-mono text-2xl font-bold tracking-widest">MATCH</span>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center gap-1.5 text-rose-400">
+                  <div className="flex flex-col items-center gap-1.5 text-[var(--tone-rose)]">
                     <div className="flex items-center gap-2">
                       <XCircle className="w-5 h-5" />
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em]">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.14em]">
                         Correct Sequence
                       </span>
                     </div>
-                    <span className="font-mono text-3xl font-black tracking-[0.3em] text-rose-300">
+                    <span className="font-mono text-2xl sm:text-3xl font-black tracking-[0.18em] sm:tracking-[0.28em] text-[var(--tone-rose)]">
                       {feedback.target}
                     </span>
                   </div>
                 )
               ) : (
-                <div className="flex items-center gap-2.5 px-4">
+                <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2.5 px-2 sm:px-4 w-full">
                   {Array.from({ length: seqLength }).map((_, idx) => {
                     const val = inputSeq[idx];
                     return (
                       <div
                         key={idx}
                         className={cn(
-                          'w-10 h-12 rounded-lg border flex items-center justify-center font-mono text-2xl font-bold transition-colors',
+                          'min-h-[44px] h-11 sm:h-12 rounded-lg border flex items-center justify-center font-mono font-bold transition-colors',
+                          seqLength >= 7
+                            ? 'w-[30px] sm:w-11 text-lg sm:text-2xl'
+                            : 'w-9 sm:w-11 text-xl sm:text-2xl',
                           val !== undefined
-                            ? 'bg-rose-500/15 border-rose-500/60 text-white'
-                            : 'bg-slate-900/60 border-slate-800 text-slate-600'
+                            ? 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]'
+                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)]'
                         )}
                       >
                         {val !== undefined ? val : '_'}
@@ -785,7 +812,7 @@ export function PincodeGamePage() {
                   key={n}
                   type="button"
                   onClick={() => inputDigit(n)}
-                  className="h-16 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/50 hover:bg-rose-500/10 active:scale-95 active:bg-rose-600 font-mono text-2xl font-bold text-slate-100 transition-all cursor-pointer select-none"
+                  className="h-14 sm:h-16 rounded-xl glass-pill border border-[var(--border-strong)] hover:border-[var(--tone-rose-border)] hover:bg-[var(--bg-surface-hover)] active:scale-95 active:bg-[var(--tone-rose-soft)] font-mono text-2xl font-bold text-[var(--text-primary)] transition-all cursor-pointer select-none"
                 >
                   {n}
                 </button>
@@ -794,14 +821,14 @@ export function PincodeGamePage() {
                 type="button"
                 onClick={backspace}
                 aria-label="Backspace"
-                className="h-16 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/50 hover:bg-rose-950/40 active:scale-95 text-rose-400 flex items-center justify-center transition-all cursor-pointer"
+                className="h-14 sm:h-16 rounded-xl glass-pill border border-[var(--border-strong)] hover:border-[var(--tone-rose-border)] hover:bg-[var(--tone-rose-soft)] active:scale-95 text-[var(--tone-rose)] flex items-center justify-center transition-all cursor-pointer"
               >
                 <Delete className="w-6 h-6" />
               </button>
               <button
                 type="button"
                 onClick={() => inputDigit(0)}
-                className="h-16 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-rose-500/50 hover:bg-rose-500/10 active:scale-95 active:bg-rose-600 font-mono text-2xl font-bold text-slate-100 transition-all cursor-pointer select-none"
+                className="h-14 sm:h-16 rounded-xl glass-pill border border-[var(--border-strong)] hover:border-[var(--tone-rose-border)] hover:bg-[var(--bg-surface-hover)] active:scale-95 active:bg-[var(--tone-rose-soft)] font-mono text-2xl font-bold text-[var(--text-primary)] transition-all cursor-pointer select-none"
               >
                 0
               </button>
@@ -810,14 +837,19 @@ export function PincodeGamePage() {
                 onClick={submitAnswer}
                 disabled={inputSeq.length !== seqLength}
                 aria-label="Submit"
-                className="h-16 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/35 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 text-emerald-400 flex items-center justify-center transition-all cursor-pointer"
+                className={cn(
+                  'h-14 sm:h-16 rounded-xl border flex items-center justify-center transition-all active:scale-95',
+                  inputSeq.length === seqLength
+                    ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400/40 text-white shadow-sm cursor-pointer'
+                    : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-muted)] opacity-50 cursor-not-allowed'
+                )}
               >
                 <CornerDownLeft className="w-6 h-6" />
               </button>
             </div>
 
             <div className="flex justify-center pt-1">
-              <Button variant="ghost" size="sm" onClick={exitGame}>
+              <Button variant="ghost" size="md" className="min-h-[44px]" onClick={exitGame}>
                 End Session
               </Button>
             </div>
@@ -827,25 +859,25 @@ export function PincodeGamePage() {
 
       {phase === 'interstitial' && nextRoundCfg && (
         <div className="max-w-lg mx-auto">
-          <Panel accent="rose" className="text-center py-10 space-y-5">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 mx-auto">
+          <Panel accent="rose" className="text-center py-8 sm:py-10 space-y-5">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[var(--tone-rose-soft)] border border-[var(--tone-rose-border)] text-[var(--tone-rose)] mx-auto">
               <ShieldAlert className="w-7 h-7" />
             </div>
             <div>
               <Badge tone="rose" className="mb-3">
                 Next Protocol · Round {round + 1} of 3
               </Badge>
-              <h2 className="text-3xl font-black tracking-tight text-white">
+              <h2 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[var(--text-primary)]">
                 {nextRoundCfg.label}
               </h2>
-              <p className="mt-2 text-sm text-slate-400 max-w-sm mx-auto leading-relaxed">
+              <p className="mt-2 text-sm text-[var(--text-secondary)] max-w-sm mx-auto leading-relaxed">
                 {nextRoundCfg.desc}
               </p>
             </div>
-            <div className="text-xs font-mono text-slate-500">
-              Current Score: <span className="text-emerald-400 font-bold">{score}</span> · Span resets to 5 digits
+            <div className="text-xs font-mono text-[var(--text-muted)]">
+              Current Score: <span className="text-[var(--tone-emerald)] font-bold">{score}</span> · Span resets to 5 digits
             </div>
-            <Button variant="danger" size="lg" onClick={startNextCombinedRound} className="px-8">
+            <Button variant="danger" size="lg" onClick={startNextCombinedRound} className="px-8 min-h-[44px]">
               <Play className="w-4 h-4" />
               Initiate Round {round + 1}
               <ArrowRight className="w-4 h-4" />
@@ -861,15 +893,15 @@ export function PincodeGamePage() {
               <Badge tone={lastSummary.isExam ? 'rose' : 'emerald'} className="mb-2">
                 {lastSummary.modeLabel} Complete
               </Badge>
-              <div className="font-mono text-5xl font-black text-white tabular-nums mt-2">
+              <div className="font-mono text-5xl font-black text-[var(--text-primary)] tabular-nums mt-2">
                 {lastSummary.score}
               </div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 mt-1">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)] mt-1">
                 Final Score
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
               <MetricTile
                 label="Accuracy"
                 value={
@@ -890,13 +922,19 @@ export function PincodeGamePage() {
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <Button
                 variant="primary"
-                size="md"
+                size="lg"
+                className="min-h-[44px]"
                 onClick={() => startGame(lastSummary.isExam ? 'combined' : activeMode)}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Run Again
               </Button>
-              <Button variant="secondary" size="md" onClick={() => setPhase('dashboard')}>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="min-h-[44px]"
+                onClick={() => setPhase('dashboard')}
+              >
                 Back to Dashboard
               </Button>
             </div>

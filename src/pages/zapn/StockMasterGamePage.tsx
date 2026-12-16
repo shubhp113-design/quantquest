@@ -50,9 +50,45 @@ interface FloatingTag {
 }
 
 const TICKERS = ['AAPL', 'TSLA', 'NVDA', 'AMZN', 'MSFT', 'META', 'AMD', 'GME', 'UBER', 'SPY'];
-const DIAL_SIZE = 116;
 const CIRCUMFERENCE = 2 * Math.PI * 52; // ~326.73
 const ZAPN_PB_KEY = 'qq_zapn_pb_v2';
+
+function getResponsiveDialSize(): number {
+  if (typeof window === 'undefined') return 116;
+  return window.innerWidth < 640 ? 92 : 116;
+}
+
+interface StockChartPoint {
+  run: string;
+  profit: number;
+  duration: number;
+}
+
+interface StockTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: StockChartPoint }>;
+}
+
+function StockMasterTooltip({ active, payload }: StockTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const pt = payload[0].payload;
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-[11px] font-mono shadow-lg">
+      <div className="text-[var(--text-muted)] mb-0.5">Session {pt.run}</div>
+      <div className="text-[var(--text-primary)]">
+        Net Profit:{' '}
+        <span
+          className={cn(
+            'font-bold',
+            pt.profit >= 0 ? 'text-[var(--tone-sky)]' : 'text-[var(--tone-rose)]'
+          )}
+        >
+          ${pt.profit}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function readStockMasterPB(): number {
   const existing = readLocalJSON<Record<string, number>>(ZAPN_PB_KEY, {});
@@ -92,9 +128,11 @@ export function StockMasterGamePage() {
   const [floats, setFloats] = useState<FloatingTag[]>([]);
   const [pb, setPb] = useState<number>(() => readStockMasterPB());
   const [history, setHistory] = useState<GameScore[]>([]);
+  const [dialSize, setDialSize] = useState<number>(getResponsiveDialSize);
 
   // Refs for RAF loop & cleanup
   const playAreaRef = useRef<HTMLDivElement | null>(null);
+  const dialSizeRef = useRef<number>(dialSize);
   const isPlayingRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -117,6 +155,16 @@ export function StockMasterGamePage() {
   useEffect(() => {
     userIdRef.current = user?.id ?? null;
   }, [user]);
+
+  useEffect(() => {
+    const onResize = () => {
+      const next = getResponsiveDialSize();
+      dialSizeRef.current = next;
+      setDialSize(next);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -197,9 +245,10 @@ export function StockMasterGamePage() {
     const container = playAreaRef.current;
     const width = container?.clientWidth ?? 640;
     const height = container?.clientHeight ?? 420;
-    const pad = 18;
-    const maxX = Math.max(pad, width - DIAL_SIZE - pad);
-    const maxY = Math.max(pad, height - DIAL_SIZE - pad);
+    const size = dialSizeRef.current;
+    const pad = size < 100 ? 12 : 18;
+    const maxX = Math.max(pad, width - size - pad);
+    const maxY = Math.max(pad, height - size - pad);
 
     // Attempt a few candidate spots to minimize overlap with existing dials
     let bestX = pad + Math.random() * (maxX - pad);
@@ -214,7 +263,7 @@ export function StockMasterGamePage() {
         const dist = Math.hypot(d.x - cx, d.y - cy);
         if (dist < minDist) minDist = dist;
       }
-      if (minDist > DIAL_SIZE + 16) {
+      if (minDist > size + 16) {
         bestX = cx;
         bestY = cy;
         break;
@@ -252,10 +301,12 @@ export function StockMasterGamePage() {
       const target = dialsRef.current[idx];
       if (target.status === 'crashed') return;
 
+      const halfSize = dialSizeRef.current / 2;
+
       if (target.status === 'hold') {
         scoreRef.current -= 50;
         setScore(scoreRef.current);
-        pushFloat(target.x + DIAL_SIZE / 2, target.y, '-$50', false);
+        pushFloat(target.x + halfSize, target.y, '-$50', false);
         dialsRef.current = dialsRef.current.map((d) =>
           d.id === id ? { ...d, penaltyFlash: true } : d
         );
@@ -276,7 +327,7 @@ export function StockMasterGamePage() {
         tradesRef.current += 1;
         setScore(scoreRef.current);
         setTrades(tradesRef.current);
-        pushFloat(target.x + DIAL_SIZE / 2, target.y, `+$${val}`, true);
+        pushFloat(target.x + halfSize, target.y, `+$${val}`, true);
 
         dialsRef.current = dialsRef.current.filter((d) => d.id !== id);
         setDials([...dialsRef.current]);
@@ -421,43 +472,45 @@ export function StockMasterGamePage() {
       backTo="/zap-n"
       accentTone="cyan"
       hud={
-        <div className="flex items-center gap-4 text-xs font-mono">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs font-mono">
           <div className="flex items-center gap-1" title="Lives Remaining">
             {phase === 'playing' ? (
               lives > 0 ? (
-                <div className="flex items-center gap-0.5 text-rose-500">
+                <div className="flex items-center gap-0.5 text-[var(--tone-rose)]">
                   {Array.from({ length: Math.min(lives, 5) }).map((_, i) => (
                     <Heart key={i} className="w-3.5 h-3.5 fill-current" />
                   ))}
                   {lives > 5 && <span className="ml-0.5 font-bold">+{lives - 5}</span>}
                 </div>
               ) : (
-                <span className="text-rose-400 font-bold">0</span>
+                <span className="text-[var(--tone-rose)] font-bold">0</span>
               )
             ) : (
-              <span className="text-slate-500">
-                <Trophy className="w-3.5 h-3.5 text-amber-400 inline mr-1" />
-                PB <strong className="text-amber-400">${pb}</strong>
+              <span className="text-[var(--text-muted)]">
+                <Trophy className="w-3.5 h-3.5 text-[var(--tone-amber)] inline mr-1" />
+                PB <strong className="text-[var(--tone-amber)]">${pb}</strong>
               </span>
             )}
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 uppercase text-[10px]">Time</span>
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">Time</span>
             <span
               className={cn(
                 'font-bold tabular-nums',
-                phase === 'playing' && timeLeft <= 10 ? 'text-rose-400 animate-pulse' : 'text-slate-100'
+                phase === 'playing' && timeLeft <= 10
+                  ? 'text-[var(--tone-rose)] animate-pulse'
+                  : 'text-[var(--text-primary)]'
               )}
             >
               {phase === 'playing' ? timeLeft : duration}s
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 uppercase text-[10px]">PnL</span>
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">PnL</span>
             <span
               className={cn(
                 'font-bold tabular-nums',
-                score >= 0 ? 'text-cyan-400' : 'text-rose-400'
+                score >= 0 ? 'text-[var(--tone-sky)]' : 'text-[var(--tone-rose)]'
               )}
             >
               ${score}
@@ -465,58 +518,69 @@ export function StockMasterGamePage() {
           </div>
         </div>
       }
-      footerHint="Click dials in SELL (40–85%) or RISK! (85–99%, 1.5× bonus) · Spacebar executes top ready dial · Avoid HOLD (-$50) & CRASH (-1 life)"
+      footerHint={
+        <span className="hidden sm:inline">
+          Click dials in SELL (40–85%) or RISK! (85–99%, 1.5× bonus) · Spacebar executes top ready
+          dial · Avoid HOLD (-$50) &amp; CRASH (-1 life)
+        </span>
+      }
     >
       {/* Main Arena */}
       <Panel
         padded={false}
         accent="cyan"
-        className="relative h-[500px] sm:h-[540px] overflow-hidden select-none bg-[#06090f]"
+        className="relative h-[510px] sm:h-[540px] overflow-hidden select-none bg-[var(--bg-inset)]"
       >
         {/* Subtle terminal grid overlay inside play area */}
         <div className="absolute inset-0 bg-terminal-grid pointer-events-none" />
 
         {/* Live Play Area */}
-        <div ref={playAreaRef} className="absolute inset-0 overflow-hidden">
+        <div
+          ref={playAreaRef}
+          className={cn('absolute inset-0 overflow-hidden', phase === 'playing' && 'touch-none')}
+        >
           {dials.map((dial) => {
             const dashOffset = CIRCUMFERENCE - (dial.progress / 100) * CIRCUMFERENCE;
             const ringColor =
               dial.status === 'danger'
-                ? '#f43f5e'
+                ? 'var(--tone-rose)'
                 : dial.status === 'profit'
-                  ? '#10b981'
-                  : '#38bdf8';
+                  ? 'var(--tone-emerald)'
+                  : 'var(--tone-sky)';
 
             return (
               <button
                 key={dial.id}
                 type="button"
-                onMouseDown={(e) => {
+                onPointerDown={(e) => {
+                  e.preventDefault();
                   e.stopPropagation();
                   handleInteract(dial.id);
                 }}
                 style={{
                   left: `${dial.x}px`,
                   top: `${dial.y}px`,
-                  width: `${DIAL_SIZE}px`,
-                  height: `${DIAL_SIZE}px`,
+                  width: `${dialSize}px`,
+                  height: `${dialSize}px`,
                 }}
                 className={cn(
-                  'absolute rounded-full border-4 bg-slate-900/95 shadow-2xl flex items-center justify-center transition-transform duration-75 cursor-pointer hover:scale-105 active:scale-95',
+                  'absolute rounded-full border-4 shadow-lg flex items-center justify-center transition-transform duration-75 cursor-pointer hover:scale-105 active:scale-95 touch-none select-none',
                   dial.status === 'crashed'
-                    ? 'border-rose-500 bg-rose-600/95'
+                    ? 'border-[var(--tone-rose)] bg-rose-600 text-white'
                     : dial.status === 'danger'
-                      ? 'border-rose-500/80 shadow-[0_0_24px_rgba(244,63,94,0.35)]'
+                      ? 'bg-[var(--bg-elevated)] border-[var(--tone-rose)] shadow-[0_0_24px_var(--tone-rose-soft)]'
                       : dial.status === 'profit'
-                        ? 'border-emerald-500/80 shadow-[0_0_20px_rgba(16,185,129,0.28)]'
-                        : 'border-slate-700',
-                  dial.penaltyFlash && 'scale-95 opacity-75 border-rose-500'
+                        ? 'bg-[var(--bg-elevated)] border-[var(--tone-emerald)] shadow-[0_0_20px_var(--tone-emerald-soft)]'
+                        : 'bg-[var(--bg-elevated)] border-[var(--border-strong)]',
+                  dial.penaltyFlash && 'scale-95 opacity-75 border-[var(--tone-rose)]'
                 )}
               >
                 {dial.status === 'crashed' ? (
                   <div className="flex flex-col items-center text-white">
-                    <AlertOctagon className="w-6 h-6 mb-0.5" />
-                    <span className="font-mono text-xs font-black tracking-widest">CRASH</span>
+                    <AlertOctagon className="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" />
+                    <span className="font-mono text-[11px] sm:text-xs font-black tracking-widest">
+                      CRASH
+                    </span>
                   </div>
                 ) : (
                   <div className="relative w-full h-full">
@@ -527,7 +591,7 @@ export function StockMasterGamePage() {
                         cy="60"
                         r="52"
                         fill="none"
-                        stroke="#1e293b"
+                        stroke="var(--border-strong)"
                         strokeWidth="8"
                       />
                       {/* Optimal Sell Zone Hint Arc (40%..85%) */}
@@ -536,11 +600,11 @@ export function StockMasterGamePage() {
                         cy="60"
                         r="52"
                         fill="none"
-                        stroke="#10b981"
+                        stroke="var(--tone-emerald)"
                         strokeWidth="8"
                         strokeDasharray={`${CIRCUMFERENCE * 0.45} ${CIRCUMFERENCE}`}
                         strokeDashoffset={-CIRCUMFERENCE * 0.4}
-                        opacity={0.22}
+                        opacity={0.25}
                       />
                       {/* Active Progress Ring */}
                       <circle
@@ -556,17 +620,17 @@ export function StockMasterGamePage() {
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="font-mono text-xs font-black tracking-widest text-white">
+                      <span className="font-mono text-[11px] sm:text-xs font-black tracking-wider sm:tracking-widest text-[var(--text-primary)]">
                         {dial.ticker}
                       </span>
                       <span
                         className={cn(
-                          'text-[10px] font-bold uppercase tracking-wider mt-0.5',
+                          'text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-0.5',
                           dial.status === 'danger'
-                            ? 'text-rose-400 animate-pulse'
+                            ? 'text-[var(--tone-rose)] animate-pulse'
                             : dial.status === 'profit'
-                              ? 'text-emerald-400'
-                              : 'text-slate-500'
+                              ? 'text-[var(--tone-emerald)]'
+                              : 'text-[var(--text-muted)]'
                         )}
                       >
                         {dial.status === 'danger'
@@ -575,7 +639,7 @@ export function StockMasterGamePage() {
                             ? 'SELL'
                             : 'HOLD'}
                       </span>
-                      <span className="font-mono text-[9px] text-slate-500 tabular-nums">
+                      <span className="font-mono text-[9px] text-[var(--text-muted)] tabular-nums">
                         {Math.floor(dial.progress)}%
                       </span>
                     </div>
@@ -592,7 +656,7 @@ export function StockMasterGamePage() {
               style={{ left: `${f.x}px`, top: `${f.y}px` }}
               className={cn(
                 'absolute -translate-x-1/2 -translate-y-4 pointer-events-none font-mono text-lg font-black z-30 transition-all duration-500',
-                f.positive ? 'text-emerald-400' : 'text-rose-400'
+                f.positive ? 'text-[var(--tone-emerald)]' : 'text-[var(--tone-rose)]'
               )}
             >
               {f.text}
@@ -602,25 +666,25 @@ export function StockMasterGamePage() {
 
         {/* Setup Overlay */}
         {phase === 'setup' && (
-          <div className="absolute inset-0 z-20 bg-[#06090f]/92 backdrop-blur-md flex items-center justify-center p-5 overflow-y-auto">
-            <div className="w-full max-w-md space-y-6">
+          <div className="absolute inset-0 z-20 bg-[var(--bg-overlay)] backdrop-blur-md flex items-center justify-center p-4 sm:p-5 overflow-y-auto">
+            <div className="w-full max-w-md rounded-2xl glass-modal p-5 sm:p-6 space-y-4 sm:space-y-5">
               <div className="text-center">
-                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 mb-3">
-                  <Gauge className="w-7 h-7" />
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[var(--tone-sky-soft)] border border-[var(--tone-sky-border)] text-[var(--tone-sky)] mb-2.5">
+                  <Gauge className="w-6 h-6" />
                 </div>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
                   Execution Setup
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">
-                  Configure duration, volatility, and risk limits before market open.
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                  Tap dials in SELL (40–85%) or RISK! (85–99%, 1.5×). Avoid HOLD (-$50) &amp; CRASH.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#0c121e] border border-slate-800 p-5 space-y-5">
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-4 space-y-4">
                 <div>
-                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-2">
+                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)] mb-2">
                     <span>Session Duration</span>
-                    <span className="font-mono text-cyan-400">{duration}s</span>
+                    <span className="font-mono text-[var(--tone-sky)]">{duration}s</span>
                   </div>
                   <input
                     type="range"
@@ -634,9 +698,11 @@ export function StockMasterGamePage() {
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-2">
+                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)] mb-2">
                     <span>Market Volatility (Speed)</span>
-                    <span className="font-mono text-cyan-400">{SPEED_LABELS[speedLevel]}</span>
+                    <span className="font-mono text-[var(--tone-sky)]">
+                      {SPEED_LABELS[speedLevel]}
+                    </span>
                   </div>
                   <input
                     type="range"
@@ -650,9 +716,9 @@ export function StockMasterGamePage() {
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-2">
+                  <div className="flex justify-between text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)] mb-2">
                     <span>Max Risk (Lives)</span>
-                    <span className="font-mono text-rose-400">{maxLives}</span>
+                    <span className="font-mono text-[var(--tone-rose)]">{maxLives}</span>
                   </div>
                   <input
                     type="range"
@@ -670,7 +736,7 @@ export function StockMasterGamePage() {
                 variant="primary"
                 size="lg"
                 onClick={startGame}
-                className="w-full bg-cyan-600 hover:bg-cyan-500 border-cyan-500/50"
+                className="w-full min-h-[44px]"
               >
                 <Play className="w-4 h-4" />
                 Start Trading
@@ -681,25 +747,27 @@ export function StockMasterGamePage() {
 
         {/* Game Over Overlay */}
         {phase === 'gameover' && (
-          <div className="absolute inset-0 z-20 bg-[#06090f]/92 backdrop-blur-md flex items-center justify-center p-5">
-            <div className="w-full max-w-sm rounded-2xl bg-[#0c121e] border border-slate-700 p-7 text-center shadow-2xl space-y-6">
+          <div className="absolute inset-0 z-20 bg-[var(--bg-overlay)] backdrop-blur-md flex items-center justify-center p-4 sm:p-5 overflow-y-auto">
+            <div className="w-full max-w-sm rounded-2xl glass-modal p-6 sm:p-7 text-center space-y-5">
               <div>
                 <Badge tone={lives <= 0 ? 'rose' : 'cyan'}>
                   {lives <= 0 ? 'Risk Limit Breached' : 'Session Complete'}
                 </Badge>
-                <h2 className="text-2xl font-black text-white mt-2">MARKET CLOSED</h2>
+                <h2 className="font-editorial text-2xl font-semibold text-[var(--text-primary)] mt-2">
+                  Market Closed
+                </h2>
               </div>
 
               <div>
                 <div
                   className={cn(
                     'font-mono text-5xl font-black tabular-nums',
-                    score >= 0 ? 'text-cyan-400' : 'text-rose-400'
+                    score >= 0 ? 'text-[var(--tone-sky)]' : 'text-[var(--tone-rose)]'
                   )}
                 >
                   ${score}
                 </div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mt-1">
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)] mt-1">
                   Net Profit
                 </div>
               </div>
@@ -718,16 +786,16 @@ export function StockMasterGamePage() {
                   variant="primary"
                   size="lg"
                   onClick={startGame}
-                  className="w-full bg-cyan-600 hover:bg-cyan-500 border-cyan-500/50"
+                  className="w-full min-h-[44px]"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Trade Again
                 </Button>
                 <Button
                   variant="secondary"
-                  size="md"
+                  size="lg"
                   onClick={() => setPhase('setup')}
-                  className="w-full"
+                  className="w-full min-h-[44px]"
                 >
                   Adjust Parameters
                 </Button>
@@ -742,12 +810,12 @@ export function StockMasterGamePage() {
         <Panel className="lg:col-span-7 h-56 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+              <TrendingUp className="w-3.5 h-3.5 text-[var(--tone-sky)]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
                 PnL History
               </span>
             </div>
-            <span className="text-[10px] font-mono text-slate-500">
+            <span className="text-[10px] font-mono text-[var(--text-muted)]">
               {history.length} recorded {history.length === 1 ? 'session' : 'sessions'}
             </span>
           </div>
@@ -757,38 +825,30 @@ export function StockMasterGamePage() {
                 <AreaChart data={chartData} margin={{ top: 6, right: 8, bottom: 0, left: -16 }}>
                   <defs>
                     <linearGradient id="stockGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                      <stop offset="5%" stopColor="var(--tone-sky)" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="var(--tone-sky)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+                  <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
                   <YAxis
-                    tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                    stroke="var(--text-muted)"
+                    tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0c121e',
-                      borderColor: '#1e293b',
-                      borderRadius: '0.5rem',
-                      fontSize: '12px',
-                      fontFamily: 'JetBrains Mono',
-                    }}
-                    formatter={(val: number) => [`$${val}`, 'Net Profit']}
-                  />
+                  <Tooltip content={<StockMasterTooltip />} />
                   <Area
                     type="monotone"
                     dataKey="profit"
-                    stroke="#06b6d4"
+                    stroke="var(--tone-sky)"
                     strokeWidth={2}
                     fill="url(#stockGrad)"
-                    dot={{ r: 3, fill: '#06b6d4' }}
+                    dot={{ r: 3, fill: 'var(--tone-sky)' }}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+              <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                 Complete a session to track execution PnL over time
               </div>
             )}
@@ -798,8 +858,8 @@ export function StockMasterGamePage() {
         <Panel className="lg:col-span-5 h-56 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <History className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+              <History className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
                 Recent Executions
               </span>
             </div>
@@ -807,7 +867,7 @@ export function StockMasterGamePage() {
           </div>
           <div className="flex-1 overflow-y-auto space-y-2 pr-1">
             {history.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+              <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                 No past sessions logged
               </div>
             ) : (
@@ -817,17 +877,17 @@ export function StockMasterGamePage() {
                 .map((row, idx) => (
                   <div
                     key={`${row.played_at}-${idx}`}
-                    className="rounded-lg bg-slate-900/70 border border-slate-800/90 px-3 py-2 flex items-center justify-between"
+                    className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between"
                   >
                     <div>
-                      <div className="text-[10px] font-mono text-slate-500">
+                      <div className="text-[10px] font-mono text-[var(--text-muted)]">
                         {new Date(row.played_at).toLocaleDateString()} · {row.speed}s
                       </div>
                     </div>
                     <span
                       className={cn(
                         'font-mono text-sm font-bold tabular-nums',
-                        row.score >= 0 ? 'text-cyan-400' : 'text-rose-400'
+                        row.score >= 0 ? 'text-[var(--tone-sky)]' : 'text-[var(--tone-rose)]'
                       )}
                     >
                       ${row.score}

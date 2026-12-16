@@ -148,21 +148,18 @@ function FigurePreview({
   const center = 50 * s;
   const radius = 34 * s;
   const patternUrl = figure.pattern !== 'none' ? `url(#${uid}-${figure.pattern})` : 'none';
+  const patternInk = figure.color === '#eab308' ? 'rgba(28, 27, 24, 0.34)' : 'rgba(255, 255, 255, 0.55)';
 
   const strokeWidth =
     figure.border === 'thick'
       ? 6 * s
       : figure.border === 'thin'
-        ? 2.2 * s
+        ? 2.4 * s
         : figure.border === 'double'
-          ? 7 * s
+          ? 2.2 * s
           : 0;
-  const strokeColor =
-    figure.border === 'double'
-      ? 'rgba(255,255,255,0.85)'
-      : figure.border === 'none'
-        ? 'none'
-        : 'rgba(255,255,255,0.75)';
+  const strokeColor = figure.border === 'none' ? 'none' : 'var(--text-primary)';
+  const baseScale = figure.border === 'double' ? 0.9 : 1;
 
   const renderShape = (fill: string, stroke: string, sw: number, scale = 1) => {
     const r = radius * scale;
@@ -235,7 +232,7 @@ function FigurePreview({
             y1="0"
             x2="0"
             y2={10 * s}
-            stroke="rgba(255,255,255,0.42)"
+            stroke={patternInk}
             strokeWidth={3.5 * s}
           />
         </pattern>
@@ -245,7 +242,7 @@ function FigurePreview({
           width={10 * s}
           height={10 * s}
         >
-          <circle cx={5 * s} cy={5 * s} r={2.2 * s} fill="rgba(255,255,255,0.45)" />
+          <circle cx={5 * s} cy={5 * s} r={2.2 * s} fill={patternInk} />
         </pattern>
         <pattern
           id={`${uid}-grid`}
@@ -256,16 +253,15 @@ function FigurePreview({
           <path
             d={`M ${10 * s} 0 L 0 0 0 ${10 * s}`}
             fill="none"
-            stroke="rgba(255,255,255,0.42)"
+            stroke={patternInk}
             strokeWidth={2 * s}
           />
         </pattern>
       </defs>
 
-      {renderShape(figure.color, 'none', 0)}
-      {renderShape(patternUrl, strokeColor, strokeWidth)}
-      {figure.border === 'double' &&
-        renderShape('none', '#06090f', 2.4 * s, 0.96)}
+      {renderShape(figure.color, 'none', 0, baseScale)}
+      {renderShape(patternUrl, strokeColor, strokeWidth, baseScale)}
+      {figure.border === 'double' && renderShape('none', 'var(--text-primary)', 2.2 * s, 1.12)}
     </svg>
   );
 }
@@ -467,68 +463,74 @@ export function FigureItOutGamePage() {
       backTo="/zap-n"
       accentTone="violet"
       hud={
-        <div className="flex items-center gap-4 text-xs font-mono">
+        <div className="flex items-center gap-3.5 sm:gap-4 text-xs font-mono">
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 uppercase text-[10px]">Possibilities</span>
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">Possibilities</span>
             <span
               className={cn(
                 'font-bold tabular-nums',
-                possibilities === 1 ? 'text-emerald-400' : 'text-slate-100'
+                possibilities === 1 ? 'text-[var(--tone-emerald)]' : 'text-[var(--text-primary)]'
               )}
             >
               {phase === 'start' ? '—' : possibilities}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 uppercase text-[10px]">Round</span>
-            <span className="font-bold text-violet-400 tabular-nums">
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">Round</span>
+            <span className="font-bold text-[var(--tone-violet)] tabular-nums">
               {round}/{MAX_ROUNDS}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-slate-500 uppercase text-[10px]">PB</span>
-            <span className="font-bold text-amber-400 tabular-nums">{pb}%</span>
+            <Trophy className="w-3.5 h-3.5 text-[var(--tone-amber)]" />
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">PB</span>
+            <span className="font-bold text-[var(--tone-amber)] tabular-nums">{pb}%</span>
           </div>
         </div>
       }
-      footerHint="Deduce the hidden figure in 3 progressive rounds · Round 1: Shape+Color · Round 2: +Pattern · Round 3: +Border"
+      footerHint={
+        <span className="hidden sm:inline">
+          Deduce the hidden figure in 3 progressive rounds · Round 1: Shape+Color · Round 2: +Pattern · Round 3: +Border
+        </span>
+      }
     >
       {phase === 'start' && (
         <div className="max-w-lg mx-auto">
-          <Panel accent="violet" className="text-center py-10 space-y-6">
-            <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center mx-auto text-violet-400">
+          <Panel accent="violet" className="text-center py-8 sm:py-10 space-y-6">
+            <div className="w-14 h-14 rounded-2xl bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] flex items-center justify-center mx-auto text-[var(--tone-violet)]">
               <GitBranch className="w-7 h-7" />
             </div>
             <div>
               <Badge tone="violet" className="mb-2">
                 Constraint Satisfaction Engine
               </Badge>
-              <h2 className="text-2xl font-black text-white tracking-tight">LOGIC ENGINE</h2>
-              <p className="mt-3 text-sm text-slate-400 leading-relaxed max-w-md mx-auto">
+              <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[var(--text-primary)] tracking-tight">
+                Logic Engine
+              </h2>
+              <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
                 Construct candidate figures to deduce the hidden target. After every guess, the
                 green pips reveal how many attributes match exactly—and the engine audits whether
                 your move was logically consistent with all prior clues.
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2.5 text-left">
-              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
-                <div className="text-[10px] font-mono text-violet-400 uppercase">Round 1</div>
-                <div className="text-xs font-bold text-slate-200 mt-0.5">16 States</div>
-                <div className="text-[11px] text-slate-500">Shape, Color</div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5 text-left">
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-2.5 sm:p-3">
+                <div className="text-[10px] font-mono text-[var(--tone-violet)] uppercase">Round 1</div>
+                <div className="text-xs font-bold text-[var(--text-primary)] mt-0.5">16 States</div>
+                <div className="text-[11px] text-[var(--text-muted)]">Shape, Color</div>
               </div>
-              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
-                <div className="text-[10px] font-mono text-violet-400 uppercase">Round 2</div>
-                <div className="text-xs font-bold text-slate-200 mt-0.5">64 States</div>
-                <div className="text-[11px] text-slate-500">+ Pattern</div>
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-2.5 sm:p-3">
+                <div className="text-[10px] font-mono text-[var(--tone-violet)] uppercase">Round 2</div>
+                <div className="text-xs font-bold text-[var(--text-primary)] mt-0.5">64 States</div>
+                <div className="text-[11px] text-[var(--text-muted)]">+ Pattern</div>
               </div>
-              <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3">
-                <div className="text-[10px] font-mono text-violet-400 uppercase">Round 3</div>
-                <div className="text-xs font-bold text-slate-200 mt-0.5">256 States</div>
-                <div className="text-[11px] text-slate-500">+ Border</div>
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-2.5 sm:p-3">
+                <div className="text-[10px] font-mono text-[var(--tone-violet)] uppercase">Round 3</div>
+                <div className="text-xs font-bold text-[var(--text-primary)] mt-0.5">256 States</div>
+                <div className="text-[11px] text-[var(--text-muted)]">+ Border</div>
               </div>
             </div>
-            <Button variant="primary" size="lg" onClick={startGame} className="w-full bg-violet-600 hover:bg-violet-500 border-violet-500/50">
+            <Button variant="primary" size="lg" onClick={startGame} className="w-full min-h-[44px]">
               <Play className="w-4 h-4" />
               Start Analysis
             </Button>
@@ -537,11 +539,11 @@ export function FigureItOutGamePage() {
       )}
 
       {(phase === 'playing' || phase === 'won') && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
           {/* Left Column: Property Controls */}
-          <div className="lg:col-span-4 space-y-3.5">
-            <Panel padded={false} className="p-4">
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-3">
+          <div className="lg:col-span-4 order-2 lg:order-none space-y-3">
+            <Panel padded={false} className="p-3 sm:p-4">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)] mb-2 sm:mb-3">
                 1. Shape
               </div>
               <div className="grid grid-cols-4 gap-2">
@@ -553,10 +555,10 @@ export function FigureItOutGamePage() {
                     onClick={() => setCurrent((prev) => ({ ...prev, shape: s }))}
                     title={s}
                     className={cn(
-                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:opacity-50',
+                      'min-h-[44px] h-11 sm:h-auto sm:aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:opacity-50',
                       current.shape === s
-                        ? 'border-violet-400 bg-violet-500/15 text-violet-300 -translate-y-0.5'
-                        : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        ? 'border-[var(--tone-violet)] bg-[var(--tone-violet-soft)] text-[var(--tone-violet)] -translate-y-0.5'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     <ShapeIcon shape={s} />
@@ -565,8 +567,8 @@ export function FigureItOutGamePage() {
               </div>
             </Panel>
 
-            <Panel padded={false} className="p-4">
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-3">
+            <Panel padded={false} className="p-3 sm:p-4">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)] mb-2 sm:mb-3">
                 2. Color
               </div>
               <div className="grid grid-cols-4 gap-2">
@@ -578,14 +580,14 @@ export function FigureItOutGamePage() {
                     onClick={() => setCurrent((prev) => ({ ...prev, color: c }))}
                     title={COLOR_NAMES[c]}
                     className={cn(
-                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:opacity-50',
+                      'min-h-[44px] h-11 sm:h-auto sm:aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer disabled:opacity-50',
                       current.color === c
-                        ? 'border-violet-400 bg-violet-500/15 -translate-y-0.5'
-                        : 'border-slate-800 bg-slate-900/80 hover:border-slate-700'
+                        ? 'border-[var(--tone-violet)] bg-[var(--tone-violet-soft)] -translate-y-0.5'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:border-[var(--border-strong)]'
                     )}
                   >
                     <span
-                      className="w-6 h-6 rounded-full shadow-inner"
+                      className="w-6 h-6 rounded-full border border-black/15 shadow-inner"
                       style={{ backgroundColor: c }}
                     />
                   </button>
@@ -595,10 +597,10 @@ export function FigureItOutGamePage() {
 
             <Panel
               padded={false}
-              className={cn('p-4 transition-opacity', round < 2 && 'opacity-40 pointer-events-none')}
+              className={cn('p-3 sm:p-4 transition-opacity', round < 2 && 'opacity-40 pointer-events-none')}
             >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                   3. Pattern
                 </span>
                 {round < 2 && <Badge tone="neutral">Round 2</Badge>}
@@ -612,10 +614,10 @@ export function FigureItOutGamePage() {
                     onClick={() => setCurrent((prev) => ({ ...prev, pattern: p }))}
                     title={p}
                     className={cn(
-                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer',
+                      'min-h-[44px] h-11 sm:h-auto sm:aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer',
                       current.pattern === p
-                        ? 'border-violet-400 bg-violet-500/15 text-violet-300 -translate-y-0.5'
-                        : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        ? 'border-[var(--tone-violet)] bg-[var(--tone-violet-soft)] text-[var(--tone-violet)] -translate-y-0.5'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     <PatternIcon pattern={p} />
@@ -626,10 +628,10 @@ export function FigureItOutGamePage() {
 
             <Panel
               padded={false}
-              className={cn('p-4 transition-opacity', round < 3 && 'opacity-40 pointer-events-none')}
+              className={cn('p-3 sm:p-4 transition-opacity', round < 3 && 'opacity-40 pointer-events-none')}
             >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                   4. Border
                 </span>
                 {round < 3 && <Badge tone="neutral">Round 3</Badge>}
@@ -643,10 +645,10 @@ export function FigureItOutGamePage() {
                     onClick={() => setCurrent((prev) => ({ ...prev, border: b }))}
                     title={b}
                     className={cn(
-                      'aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer',
+                      'min-h-[44px] h-11 sm:h-auto sm:aspect-square rounded-xl border-2 flex items-center justify-center transition-all cursor-pointer',
                       current.border === b
-                        ? 'border-violet-400 bg-violet-500/15 text-violet-300 -translate-y-0.5'
-                        : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        ? 'border-[var(--tone-violet)] bg-[var(--tone-violet-soft)] text-[var(--tone-violet)] -translate-y-0.5'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     <BorderIcon border={b} />
@@ -657,15 +659,15 @@ export function FigureItOutGamePage() {
           </div>
 
           {/* Center Column: Construction & Hidden Target */}
-          <div className="lg:col-span-4">
-            <Panel accent="violet" className="h-full flex flex-col items-center justify-between py-6 relative">
+          <div className="lg:col-span-4 order-first lg:order-none">
+            <Panel accent="violet" className="h-full flex flex-col items-center justify-between py-4 sm:py-6 relative">
               {/* Target Card */}
-              <div className="w-full flex items-center justify-between mb-4">
+              <div className="w-full flex items-center justify-between mb-3 sm:mb-4">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 block">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)] block">
                     Construction
                   </span>
-                  <span className="text-xs font-mono text-slate-400 capitalize">
+                  <span className="text-xs font-mono text-[var(--text-secondary)] capitalize">
                     {current.shape} · {COLOR_NAMES[current.color]}
                     {round > 1 ? ` · ${current.pattern}` : ''}
                     {round > 2 ? ` · ${current.border}` : ''}
@@ -673,28 +675,28 @@ export function FigureItOutGamePage() {
                 </div>
 
                 <div className="flex flex-col items-center">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-1">
+                  <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)] mb-1">
                     Target
                   </span>
                   <div
                     className={cn(
-                      'w-16 h-16 rounded-xl border-2 flex items-center justify-center overflow-hidden transition-all duration-500',
+                      'w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 flex items-center justify-center overflow-hidden transition-all duration-500 bg-[var(--bg-inset)]',
                       phase === 'won'
-                        ? 'bg-slate-900 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.3)]'
-                        : 'bg-slate-900/80 border-slate-700'
+                        ? 'border-[var(--tone-emerald)] shadow-sm'
+                        : 'border-[var(--border-strong)]'
                     )}
                   >
                     {phase === 'won' ? (
                       <FigurePreview figure={target} size={80} />
                     ) : (
-                      <HelpCircle className="w-7 h-7 text-slate-600" />
+                      <HelpCircle className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--text-muted)]" />
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Main Preview */}
-              <div className="w-56 h-56 rounded-2xl bg-[#06090f] border border-slate-800 flex items-center justify-center p-4 shadow-inner my-4">
+              <div className="w-44 h-44 sm:w-56 sm:h-56 rounded-2xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] flex items-center justify-center p-4 my-2 sm:my-4">
                 <FigurePreview
                   figure={{
                     shape: current.shape,
@@ -707,21 +709,18 @@ export function FigureItOutGamePage() {
               </div>
 
               {/* Action Button */}
-              <div className="w-full space-y-2">
+              <div className="w-full space-y-2 mt-2 sm:mt-0">
                 {phase === 'playing' ? (
                   <Button
                     variant={errorFlash ? 'danger' : 'primary'}
                     size="lg"
                     onClick={submitGuess}
-                    className={cn(
-                      'w-full',
-                      !errorFlash && 'bg-violet-600 hover:bg-violet-500 border-violet-500/50'
-                    )}
+                    className="w-full min-h-[44px]"
                   >
                     {errorFlash ? 'Logically Impossible Guess!' : 'Check Match'}
                   </Button>
                 ) : (
-                  <Button variant="emerald" size="lg" onClick={openAnalysis} className="w-full">
+                  <Button variant="emerald" size="lg" onClick={openAnalysis} className="w-full min-h-[44px]">
                     <ClipboardCheck className="w-4 h-4" />
                     Analyze Round
                   </Button>
@@ -731,20 +730,20 @@ export function FigureItOutGamePage() {
           </div>
 
           {/* Right Column: Logic Stream */}
-          <div className="lg:col-span-4">
-            <Panel className="h-full flex flex-col max-h-[540px]">
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+          <div className="lg:col-span-4 order-3 lg:order-none">
+            <Panel className="h-full flex flex-col max-h-[460px] lg:max-h-[540px]">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border-subtle)]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                   Logic Stream
                 </span>
-                <span className="text-[10px] font-mono text-slate-500">
+                <span className="text-[10px] font-mono text-[var(--text-muted)]">
                   {roundLog.length} {roundLog.length === 1 ? 'guess' : 'guesses'}
                 </span>
               </div>
 
               <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
                 {roundLog.length === 0 ? (
-                  <div className="h-40 flex items-center justify-center text-xs font-mono text-slate-600">
+                  <div className="h-32 sm:h-40 flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                     Awaiting first hypothesis...
                   </div>
                 ) : (
@@ -756,24 +755,24 @@ export function FigureItOutGamePage() {
                         className={cn(
                           'rounded-xl p-3 border flex items-center justify-between',
                           entry.score === entry.totalProps
-                            ? 'bg-emerald-950/25 border-emerald-500/40'
+                            ? 'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)]'
                             : entry.valid
-                              ? 'bg-slate-900/70 border-slate-800'
-                              : 'bg-rose-950/20 border-rose-500/35'
+                              ? 'bg-[var(--bg-inset)] border-[var(--border-subtle)]'
+                              : 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
                         )}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="font-mono text-[11px] text-slate-500 w-5">
+                          <span className="font-mono text-[11px] text-[var(--text-muted)] w-5">
                             #{attemptNum}
                           </span>
-                          <div className="w-10 h-10 rounded-lg bg-[#06090f] border border-slate-800 p-1 shrink-0">
+                          <div className="w-10 h-10 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-1 shrink-0">
                             <FigurePreview figure={entry.guess} size={40} />
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-slate-200">
+                            <div className="text-xs font-bold text-[var(--text-primary)]">
                               {entry.score}/{entry.totalProps} Match
                             </div>
-                            <div className="text-[10px] font-mono text-slate-500">
+                            <div className="text-[10px] font-mono text-[var(--text-muted)]">
                               {entry.remaining} left
                             </div>
                           </div>
@@ -786,8 +785,8 @@ export function FigureItOutGamePage() {
                               className={cn(
                                 'w-2.5 h-2.5 rounded-full',
                                 pipIdx < entry.score
-                                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.7)]'
-                                  : 'bg-slate-700'
+                                  ? 'bg-[var(--tone-emerald)]'
+                                  : 'bg-[var(--border-strong)]'
                               )}
                             />
                           ))}
@@ -804,28 +803,30 @@ export function FigureItOutGamePage() {
 
       {phase === 'analysis' && (
         <Panel accent="violet" className="max-w-3xl mx-auto space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
             <div>
               <Badge tone="violet" className="mb-1.5">
                 Round {round} of {MAX_ROUNDS} Audit
               </Badge>
-              <h2 className="text-xl font-black text-white">ROUND ANALYSIS</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="font-editorial text-2xl font-medium text-[var(--text-primary)]">
+                Round Analysis
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)]">
                 Each move is evaluated against the remaining logically valid state space.
               </p>
             </div>
             <div className="text-right">
-              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                 Logic Score
               </div>
               <div
                 className={cn(
                   'font-mono text-3xl font-black tabular-nums',
                   currentRoundLogicScore === 100
-                    ? 'text-emerald-400'
+                    ? 'text-[var(--tone-emerald)]'
                     : currentRoundLogicScore > 70
-                      ? 'text-amber-400'
-                      : 'text-rose-400'
+                      ? 'text-[var(--tone-amber)]'
+                      : 'text-[var(--tone-rose)]'
                 )}
               >
                 {currentRoundLogicScore}%
@@ -842,19 +843,19 @@ export function FigureItOutGamePage() {
                   className={cn(
                     'p-3.5 rounded-xl border flex items-center justify-between gap-4',
                     log.valid
-                      ? 'bg-slate-900/70 border-slate-800'
-                      : 'bg-rose-950/25 border-rose-500/40'
+                      ? 'bg-[var(--bg-inset)] border-[var(--border-subtle)]'
+                      : 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
                   )}
                 >
                   <div className="flex items-center gap-3.5">
-                    <span className="font-mono text-xs font-bold text-slate-500 w-6">
+                    <span className="font-mono text-xs font-bold text-[var(--text-muted)] w-6">
                       #{idx + 1}
                     </span>
-                    <div className="w-11 h-11 rounded-lg bg-[#06090f] border border-slate-700 p-1 shrink-0">
+                    <div className="w-11 h-11 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-strong)] p-1 shrink-0">
                       <FigurePreview figure={log.guess} size={44} />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 mb-0.5">
+                      <div className="flex flex-wrap items-center gap-2 mb-0.5">
                         {isSolved ? (
                           <Badge tone="sky">
                             <CheckCircle2 className="w-3 h-3" />
@@ -868,22 +869,25 @@ export function FigureItOutGamePage() {
                             Logic Error
                           </Badge>
                         )}
-                        <span className="text-[11px] font-mono text-slate-400">
+                        <span className="text-[11px] font-mono text-[var(--text-secondary)]">
                           {log.score}/{log.totalProps} matched
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400">
-                        Eliminated <span className="text-white font-bold font-mono">{log.eliminated}</span>{' '}
+                      <div className="text-xs text-[var(--text-secondary)]">
+                        Eliminated{' '}
+                        <span className="text-[var(--text-primary)] font-bold font-mono">
+                          {log.eliminated}
+                        </span>{' '}
                         possibilities
                       </div>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                       Remaining
                     </div>
-                    <div className="font-mono text-lg font-bold text-slate-100 tabular-nums">
+                    <div className="font-mono text-lg font-bold text-[var(--text-primary)] tabular-nums">
                       {log.remaining}
                     </div>
                   </div>
@@ -892,12 +896,12 @@ export function FigureItOutGamePage() {
             })}
           </div>
 
-          <div className="flex justify-end pt-2 border-t border-slate-800">
+          <div className="flex justify-end pt-2 border-t border-[var(--border-subtle)]">
             <Button
               variant="primary"
-              size="md"
+              size="lg"
               onClick={advanceAfterAnalysis}
-              className="bg-violet-600 hover:bg-violet-500 border-violet-500/50"
+              className="min-h-[44px] w-full sm:w-auto"
             >
               {round >= MAX_ROUNDS ? 'Finish Assessment' : `Proceed to Round ${round + 1}`}
               <ArrowRight className="w-4 h-4" />
@@ -909,22 +913,22 @@ export function FigureItOutGamePage() {
       {phase === 'complete' && (
         <div className="max-w-xl mx-auto">
           <Panel accent="emerald" className="text-center py-8 space-y-6">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--tone-emerald-soft)] border border-[var(--tone-emerald-border)] flex items-center justify-center mx-auto text-[var(--tone-emerald)]">
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
               <Badge tone="emerald" className="mb-2">
                 3-Round Assessment Complete
               </Badge>
-              <div className="font-mono text-5xl font-black text-white tabular-nums mt-1">
+              <div className="font-mono text-5xl font-black text-[var(--text-primary)] tabular-nums mt-1">
                 {sessionAvgScore}%
               </div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500 mt-1">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)] mt-1">
                 Average Logic Consistency
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
               <MetricTile label="Total Guesses" value={totalSessionMoves} tone="sky" />
               <MetricTile
                 label="Logic Errors"
@@ -938,22 +942,22 @@ export function FigureItOutGamePage() {
               {completedRounds.map((r) => (
                 <div
                   key={r.round}
-                  className="rounded-xl bg-slate-900/70 border border-slate-800 p-3"
+                  className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3"
                 >
-                  <div className="text-[10px] font-mono text-slate-500 uppercase">
+                  <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase">
                     Round {r.round}
                   </div>
-                  <div className="font-mono text-lg font-bold text-slate-100 mt-0.5">
+                  <div className="font-mono text-lg font-bold text-[var(--text-primary)] mt-0.5">
                     {r.logicScore}%
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-[var(--text-muted)]">
                     {r.moves} moves · {r.logicErrors} err
                   </div>
                 </div>
               ))}
             </div>
 
-            <Button variant="primary" size="lg" onClick={startGame} className="w-full bg-violet-600 hover:bg-violet-500 border-violet-500/50">
+            <Button variant="primary" size="lg" onClick={startGame} className="w-full min-h-[44px]">
               <RotateCcw className="w-4 h-4" />
               Run New Assessment
             </Button>

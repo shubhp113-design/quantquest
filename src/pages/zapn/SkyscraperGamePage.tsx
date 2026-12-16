@@ -15,6 +15,7 @@ import {
   Area,
   YAxis,
   Tooltip,
+  CartesianGrid,
 } from 'recharts';
 import { readLocalJSON, writeLocalJSON } from '@/lib/storage';
 import { GameShell, Panel, Button, Badge, MetricTile } from '@/components/ui/Primitives';
@@ -40,6 +41,24 @@ type Stacks = [number[], number[], number[]];
 interface EfficiencyPoint {
   move: number;
   eff: number;
+}
+
+interface EfficiencyTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: EfficiencyPoint }>;
+}
+
+function EfficiencyTooltip({ active, payload }: EfficiencyTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const pt = payload[0].payload;
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-[11px] font-mono shadow-lg">
+      <div className="text-[var(--text-muted)] mb-0.5">Move {pt.move}</div>
+      <div className="text-[var(--text-primary)]">
+        Efficiency: <span className="font-bold text-[var(--tone-violet)]">{pt.eff}%</span>
+      </div>
+    </div>
+  );
 }
 
 interface CompletedLevel {
@@ -379,15 +398,31 @@ export function SkyscraperGamePage() {
 
   const effColor = useMemo(() => {
     if (currentEfficiency === null) {
-      return { stroke: '#64748b', fill: 'rgba(100,116,139,0.12)', text: 'text-slate-500' };
+      return {
+        stroke: 'var(--text-muted)',
+        fill: 'var(--bg-inset)',
+        text: 'text-[var(--text-muted)]',
+      };
     }
     if (currentEfficiency === 100) {
-      return { stroke: '#10b981', fill: 'rgba(16,185,129,0.14)', text: 'text-emerald-400' };
+      return {
+        stroke: 'var(--tone-emerald)',
+        fill: 'var(--tone-emerald-soft)',
+        text: 'text-[var(--tone-emerald)]',
+      };
     }
     if (currentEfficiency >= 70) {
-      return { stroke: '#f59e0b', fill: 'rgba(245,158,11,0.14)', text: 'text-amber-400' };
+      return {
+        stroke: 'var(--tone-amber)',
+        fill: 'var(--tone-amber-soft)',
+        text: 'text-[var(--tone-amber)]',
+      };
     }
-    return { stroke: '#f43f5e', fill: 'rgba(244,63,94,0.14)', text: 'text-rose-400' };
+    return {
+      stroke: 'var(--tone-rose)',
+      fill: 'var(--tone-rose-soft)',
+      text: 'text-[var(--tone-rose)]',
+    };
   }, [currentEfficiency]);
 
   const sessionStats = useMemo(() => {
@@ -411,60 +446,67 @@ export function SkyscraperGamePage() {
       accentTone="violet"
       maxWidthClass="max-w-6xl"
       hud={
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-3 sm:gap-5">
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Level
             </div>
-            <div className="font-mono text-sm font-bold text-slate-200 tabular-nums">
-              #{level} <span className="text-slate-500">({completedLevels.length} solved)</span>
+            <div className="font-mono text-sm font-bold text-[var(--text-primary)] tabular-nums">
+              #{level}{' '}
+              <span className="text-[var(--text-muted)] font-normal">
+                ({completedLevels.length} solved)
+              </span>
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Time
             </div>
-            <div className="font-mono text-sm font-bold text-slate-100 tabular-nums">
+            <div className="font-mono text-sm font-bold text-[var(--text-primary)] tabular-nums">
               {formatTimer(elapsedSec)}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+          <div className="h-6 w-px bg-[var(--border-subtle)] hidden sm:block" />
           <div className="text-right hidden sm:block">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-violet-400">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--tone-violet)]">
               Efficiency
             </div>
             <div className={cn('font-mono text-sm font-extrabold tabular-nums', effColor.text)}>
               {currentEfficiency !== null ? `${currentEfficiency}%` : 'N/A'}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-800" />
+          <div className="h-6 w-px bg-[var(--border-subtle)]" />
           <div className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--text-muted)]">
               Moves / Opt
             </div>
-            <div className="font-mono text-base font-extrabold text-slate-100 tabular-nums">
+            <div className="font-mono text-base font-extrabold text-[var(--text-primary)] tabular-nums">
               {moves}
-              <span className="text-slate-600 mx-1">/</span>
-              <span className="text-violet-400">{calcOptimal ? minMoves : '—'}</span>
+              <span className="text-[var(--text-muted)] mx-1">/</span>
+              <span className="text-[var(--tone-violet)]">{calcOptimal ? minMoves : '—'}</span>
             </div>
           </div>
         </div>
       }
-      footerHint="Controls: Click pegs or press [1] [2] [3] to move  •  [R] Reset Level  •  [ESC] Deselect"
+      footerHint={
+        <span className="hidden sm:inline">
+          Controls: Click pegs or press [1] [2] [3] to move • [R] Reset Level • [ESC] Deselect
+        </span>
+      }
     >
       {sessionEnded ? (
         <Panel accent="violet" className="py-10 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-violet-500/15 border border-violet-500/30 text-violet-400 flex items-center justify-center mx-auto mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--tone-violet-soft)] border border-[var(--tone-violet-border)] text-[var(--tone-violet)] flex items-center justify-center mx-auto mb-4">
             <Trophy className="w-7 h-7" />
           </div>
           <Badge tone="violet" className="mb-3">
             Session Summary
           </Badge>
-          <h2 className="text-2xl font-extrabold text-slate-50 tracking-tight mb-1">
+          <h2 className="font-editorial text-2xl font-semibold text-[var(--text-primary)] tracking-tight mb-1">
             Planning Drill Complete
           </h2>
-          <p className="text-xs text-slate-400 mb-7">
+          <p className="text-xs text-[var(--text-secondary)] mb-7">
             Spatial planning &amp; lookahead efficiency telemetry
           </p>
 
@@ -494,68 +536,86 @@ export function SkyscraperGamePage() {
           </div>
 
           {completedLevels.length > 0 && (
-            <div className="max-w-2xl mx-auto mb-7 rounded-xl bg-[#06090f] border border-slate-800/90 overflow-hidden text-left">
-              <div className="grid grid-cols-5 px-4 py-2.5 border-b border-slate-800 text-[10px] font-mono uppercase tracking-widest text-slate-500">
+            <div className="max-w-2xl mx-auto mb-7 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] overflow-hidden text-left">
+              <div className="hidden sm:grid sm:grid-cols-5 px-4 py-2.5 border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
                 <span>Level</span>
                 <span>Blocks</span>
                 <span>Moves / Opt</span>
                 <span>Efficiency</span>
                 <span className="text-right">Time</span>
               </div>
-              <div className="divide-y divide-slate-800/60 max-h-56 overflow-y-auto">
+              <div className="divide-y divide-[var(--border-subtle)] max-h-64 overflow-y-auto">
                 {completedLevels.map((row) => (
                   <div
                     key={row.level}
-                    className="grid grid-cols-5 px-4 py-2 text-xs font-mono text-slate-300 tabular-nums"
+                    className="grid grid-cols-2 sm:grid-cols-5 gap-y-1 gap-x-3 px-4 py-3 sm:py-2 text-xs font-mono text-[var(--text-secondary)] tabular-nums"
                   >
-                    <span className="text-slate-400">#{row.level}</span>
-                    <span>{row.blocks} blk</span>
+                    <span className="text-[var(--text-primary)] font-semibold">
+                      <span className="sm:hidden text-[var(--text-muted)] font-normal mr-1">
+                        Lvl
+                      </span>
+                      #{row.level}
+                    </span>
+                    <span className="text-right sm:text-left">{row.blocks} blk</span>
                     <span>
+                      <span className="sm:hidden text-[var(--text-muted)] mr-1">Moves:</span>
                       {row.moves} / {row.optimal ?? '—'}
                     </span>
                     <span
                       className={cn(
+                        'text-right sm:text-left',
                         row.efficiency === 100
-                          ? 'text-emerald-400 font-bold'
+                          ? 'text-[var(--tone-emerald)] font-bold'
                           : row.efficiency !== null && row.efficiency >= 70
-                            ? 'text-amber-400'
-                            : 'text-slate-400'
+                            ? 'text-[var(--tone-amber)]'
+                            : 'text-[var(--text-muted)]'
                       )}
                     >
                       {row.efficiency !== null ? `${row.efficiency}%` : 'N/A'}
                     </span>
-                    <span className="text-right text-slate-400">{formatTimer(row.seconds)}</span>
+                    <span className="col-span-2 sm:col-span-1 sm:text-right text-[var(--text-muted)]">
+                      <span className="sm:hidden mr-1">Time:</span>
+                      {formatTimer(row.seconds)}
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          <Button type="button" variant="primary" size="lg" onClick={startNewSession}>
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            className="min-h-[44px]"
+            onClick={startNewSession}
+          >
             <RotateCcw className="w-4 h-4" />
             Start New Session
           </Button>
         </Panel>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Left Column: Settings & Live Efficiency */}
-          <div className="lg:col-span-3 space-y-5">
+          {/* Left Column (desktop) / Bottom (mobile): Settings & Live Efficiency */}
+          <div className="order-3 lg:order-1 lg:col-span-3 space-y-5">
             <Panel accent="violet">
               <div className="flex items-center justify-between mb-5">
                 <div className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-violet-400" />
-                  <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-200">
+                  <Building2 className="w-4 h-4 text-[var(--tone-violet)]" />
+                  <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-primary)]">
                     Settings
                   </h2>
                 </div>
-                <span className="font-mono text-[10px] text-amber-400">PB: {personalBest}</span>
+                <span className="font-mono text-[10px] text-[var(--tone-amber)] font-semibold">
+                  PB: {personalBest}
+                </span>
               </div>
 
               <div className="space-y-5">
                 <div>
-                  <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+                  <div className="flex justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-secondary)] mb-2">
                     <span>Blocks</span>
-                    <span className="text-violet-400 font-bold">{draftBlocks} Blocks</span>
+                    <span className="text-[var(--tone-violet)] font-bold">{draftBlocks} Blocks</span>
                   </div>
                   <input
                     type="range"
@@ -566,23 +626,25 @@ export function SkyscraperGamePage() {
                     onChange={(e) => setDraftBlocks(Number(e.target.value))}
                     className="terminal-range w-full"
                   />
-                  <p className="text-[11px] text-slate-500 mt-1.5">
+                  <p className="text-[11px] text-[var(--text-muted)] mt-1.5">
                     {draftBlocks <= 6
                       ? 'Exact BFS optimal par enabled.'
                       : '7+ blocks: complexity disables BFS solver.'}
                   </p>
                 </div>
 
-                <label className="flex items-center justify-between gap-3 rounded-lg bg-[#06090f] border border-slate-800 px-3 py-2.5 cursor-pointer">
+                <label className="min-h-[44px] flex items-center justify-between gap-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2.5 cursor-pointer">
                   <div>
-                    <div className="text-[11px] font-semibold text-slate-200">Auto-Step Level</div>
-                    <div className="text-[10px] text-slate-500">+1 block each solve</div>
+                    <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                      Auto-Step Level
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)]">+1 block each solve</div>
                   </div>
                   <input
                     type="checkbox"
                     checked={autoEscalate}
                     onChange={(e) => setAutoEscalate(e.target.checked)}
-                    className="accent-violet-500 w-4 h-4 cursor-pointer"
+                    className="accent-[var(--accent)] w-4 h-4 cursor-pointer"
                   />
                 </label>
 
@@ -590,17 +652,19 @@ export function SkyscraperGamePage() {
                   <Button
                     type="button"
                     variant="primary"
-                    className="w-full bg-violet-600 hover:bg-violet-500 border-violet-500/50"
+                    size="lg"
+                    className="w-full min-h-[44px]"
                     onClick={() => launchLevel(draftBlocks, level)}
                   >
-                    <Layers className="w-3.5 h-3.5" />
+                    <Layers className="w-4 h-4" />
                     New Puzzle
                   </Button>
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
+                      size="lg"
+                      className="min-h-[44px] px-3"
                       onClick={resetCurrentLevel}
                       disabled={moves === 0 && !levelSolved}
                     >
@@ -610,7 +674,8 @@ export function SkyscraperGamePage() {
                     <Button
                       type="button"
                       variant="secondary"
-                      size="sm"
+                      size="lg"
+                      className="min-h-[44px] px-3"
                       onClick={handleFinishSession}
                     >
                       <Flag className="w-3.5 h-3.5" />
@@ -624,7 +689,7 @@ export function SkyscraperGamePage() {
             {/* Live Efficiency Curve */}
             <Panel>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-slate-500">
+                <h3 className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   Live Efficiency
                 </h3>
                 <span className={cn('font-mono text-lg font-black tabular-nums', effColor.text)}>
@@ -635,18 +700,9 @@ export function SkyscraperGamePage() {
                 {calcOptimal ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={effSeries} margin={{ top: 6, right: 4, left: -28, bottom: 0 }}>
+                      <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
                       <YAxis domain={[0, 105]} hide />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#0c121e',
-                          border: '1px solid #1e293b',
-                          borderRadius: '8px',
-                          fontSize: '11px',
-                          fontFamily: 'JetBrains Mono, monospace',
-                        }}
-                        formatter={(val: number) => [`${val}%`, 'Efficiency']}
-                        labelFormatter={(label) => `Move ${label}`}
-                      />
+                      <Tooltip content={<EfficiencyTooltip />} />
                       <Area
                         type="monotone"
                         dataKey="eff"
@@ -658,7 +714,7 @@ export function SkyscraperGamePage() {
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-center text-[11px] font-mono text-slate-600 px-2">
+                  <div className="h-full flex items-center justify-center text-center text-[11px] font-mono text-[var(--text-muted)] px-2">
                     Optimal par disabled for {numBlocks} blocks
                   </div>
                 )}
@@ -666,16 +722,17 @@ export function SkyscraperGamePage() {
             </Panel>
           </div>
 
-          {/* Center Column: Interactive Workspace */}
-          <div className="lg:col-span-6 flex flex-col">
+          {/* Center Column (desktop) / Second (mobile, right below Target Blueprint): Interactive Workspace */}
+          <div className="order-2 lg:order-2 lg:col-span-6 flex flex-col">
             <Panel
               className={cn(
-                'flex-1 flex flex-col justify-between min-h-[460px] transition-all duration-300 relative',
-                levelSolved && 'border-emerald-500/70 shadow-[0_0_40px_rgba(16,185,129,0.18)]'
+                'flex-1 flex flex-col justify-between min-h-[360px] sm:min-h-[460px] transition-all duration-300 relative',
+                levelSolved &&
+                  'border-[var(--tone-emerald-border)] shadow-[0_0_32px_var(--tone-emerald-soft)]'
               )}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[var(--text-secondary)]">
                   Your Workspace
                 </span>
                 <Badge tone={selectedPeg !== -1 ? 'violet' : levelSolved ? 'emerald' : 'neutral'}>
@@ -687,7 +744,7 @@ export function SkyscraperGamePage() {
                 </Badge>
               </div>
 
-              <div className="flex-1 flex items-end justify-center gap-4 sm:gap-7 py-8">
+              <div className="flex-1 flex items-end justify-center gap-2.5 sm:gap-7 pt-6 pb-10">
                 {stacks.map((peg, pegIdx) => {
                   const isSelected = selectedPeg === pegIdx;
                   const canDrop = selectedPeg !== -1 && selectedPeg !== pegIdx;
@@ -697,16 +754,16 @@ export function SkyscraperGamePage() {
                       type="button"
                       onClick={() => handlePegClick(pegIdx)}
                       className={cn(
-                        'relative w-24 sm:w-28 min-h-[16.5rem] rounded-t-xl border-b-4 pb-2 pt-6 px-2 flex flex-col-reverse items-center transition-all cursor-pointer group focus:outline-none',
+                        'relative flex-1 max-w-[7rem] sm:w-28 min-h-[13.5rem] sm:min-h-[16.5rem] rounded-t-xl border border-b-4 pb-2 pt-6 px-1.5 sm:px-2 flex flex-col-reverse items-center transition-all cursor-pointer touch-manipulation select-none group focus:outline-none',
                         isSelected
-                          ? 'bg-violet-500/15 border-b-violet-400 ring-1 ring-violet-500/40'
+                          ? 'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)] border-b-[var(--tone-violet)] ring-1 ring-[var(--tone-violet-border)]'
                           : canDrop
-                            ? 'bg-slate-900/60 border-b-slate-600 hover:bg-violet-500/10 hover:border-b-violet-500'
-                            : 'bg-[#080d17] border-b-slate-700 hover:bg-slate-900/70 hover:border-b-violet-500/70'
+                            ? 'bg-[var(--bg-surface-hover)] border-[var(--border-strong)] border-b-[var(--border-strong)] hover:bg-[var(--tone-violet-soft)] hover:border-b-[var(--tone-violet)]'
+                            : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] border-b-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:border-b-[var(--tone-violet)]'
                       )}
                     >
                       {/* Peg center rod */}
-                      <div className="pointer-events-none absolute bottom-1 top-6 w-1.5 rounded-full bg-slate-800/90 z-0" />
+                      <div className="pointer-events-none absolute bottom-1 top-6 w-1.5 rounded-full bg-[var(--border-strong)] z-0" />
 
                       {/* Blocks */}
                       {peg.map((colorIdx, blockPos) => {
@@ -714,17 +771,18 @@ export function SkyscraperGamePage() {
                         return (
                           <div
                             key={`${pegIdx}-${blockPos}-${colorIdx}`}
-                            style={{ backgroundColor: BLOCK_COLORS[colorIdx] ?? '#ffffff' }}
+                            style={{ backgroundColor: BLOCK_COLORS[colorIdx] ?? '#3b82f6' }}
                             className={cn(
-                              'relative z-10 w-4/5 h-5 rounded-md mb-1 border border-white/20 shadow-md transition-transform duration-150',
-                              isTopSelected && '-translate-y-3 ring-2 ring-white/80 shadow-lg'
+                              'relative z-10 w-4/5 h-5 rounded-md mb-1 border border-black/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_2px_rgba(0,0,0,0.2)] transition-transform duration-150',
+                              isTopSelected &&
+                                '-translate-y-3 ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-inset)] shadow-lg'
                             )}
                           />
                         );
                       })}
 
                       {/* Peg index label */}
-                      <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-slate-500 group-hover:text-slate-300">
+                      <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)] group-hover:text-[var(--text-primary)] whitespace-nowrap">
                         Peg {pegIdx + 1}
                       </span>
                     </button>
@@ -732,46 +790,49 @@ export function SkyscraperGamePage() {
                 })}
               </div>
 
-              <div className="pt-4 text-center text-[11px] font-mono text-slate-500">
-                Click any non-empty peg to pick up its top block, then click a destination peg.
+              <div className="pt-2 text-center text-[11px] font-mono text-[var(--text-muted)]">
+                Select any non-empty peg to lift its top block, then select a destination peg.
               </div>
             </Panel>
           </div>
 
-          {/* Right Column: Target Goal */}
-          <div className="lg:col-span-3 flex flex-col">
-            <Panel accent="violet" className="flex-1 flex flex-col justify-between min-h-[340px]">
+          {/* Right Column (desktop) / First (mobile, right above Workspace): Target Goal */}
+          <div className="order-1 lg:order-3 lg:col-span-3 flex flex-col">
+            <Panel
+              accent="violet"
+              className="flex-1 flex flex-col justify-between min-h-0 lg:min-h-[340px]"
+            >
               <div className="text-center">
                 <Badge tone="violet">Target Blueprint</Badge>
-                <p className="text-[11px] text-slate-500 mt-2">
+                <p className="text-[11px] text-[var(--text-muted)] mt-2">
                   Match exact peg order &amp; vertical stack
                 </p>
               </div>
 
-              <div className="flex-1 flex items-end justify-center gap-3 py-8">
+              <div className="flex-1 flex items-end justify-center gap-3 pt-4 pb-8 lg:py-8">
                 {target.map((peg, pegIdx) => (
                   <div
                     key={pegIdx}
-                    className="relative w-14 min-h-[14rem] border-b-2 border-slate-700 pb-1.5 flex flex-col-reverse items-center"
+                    className="relative w-14 min-h-[7.5rem] sm:min-h-[9rem] lg:min-h-[14rem] border-b-2 border-[var(--border-strong)] pb-1.5 flex flex-col-reverse items-center"
                   >
-                    <div className="pointer-events-none absolute bottom-1 top-4 w-1 rounded-full bg-slate-800/70 z-0" />
+                    <div className="pointer-events-none absolute bottom-1 top-3 w-1 rounded-full bg-[var(--border-strong)] z-0" />
                     {peg.map((colorIdx, blockPos) => (
                       <div
                         key={`t-${pegIdx}-${blockPos}-${colorIdx}`}
-                        style={{ backgroundColor: BLOCK_COLORS[colorIdx] ?? '#ffffff' }}
-                        className="relative z-10 w-4/5 h-4 rounded-sm mb-1 border border-white/15 shadow-sm"
+                        style={{ backgroundColor: BLOCK_COLORS[colorIdx] ?? '#3b82f6' }}
+                        className="relative z-10 w-4/5 h-3.5 lg:h-4 rounded-sm mb-1 border border-black/20 shadow-sm"
                       />
                     ))}
-                    <span className="absolute -bottom-6 font-mono text-[10px] text-slate-600">
+                    <span className="absolute -bottom-5 lg:-bottom-6 font-mono text-[10px] text-[var(--text-muted)]">
                       P{pegIdx + 1}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="rounded-lg bg-[#06090f] border border-slate-800/80 p-3 flex items-center justify-between text-xs font-mono">
-                <span className="text-slate-500">Optimal Par</span>
-                <span className="text-violet-400 font-bold">
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3 flex items-center justify-between text-xs font-mono">
+                <span className="text-[var(--text-muted)]">Optimal Par</span>
+                <span className="text-[var(--tone-violet)] font-bold">
                   {calcOptimal ? `${minMoves} moves` : 'Unbounded'}
                 </span>
               </div>
@@ -782,42 +843,52 @@ export function SkyscraperGamePage() {
 
       {/* Level Complete Modal */}
       {showWinModal && latestSolved && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#0c121e] border border-violet-500/40 shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden">
-            <div className="h-1.5 w-full bg-gradient-to-r from-violet-500 via-sky-400 to-emerald-400" />
-            <div className="p-7 text-center">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-overlay)] backdrop-blur-md p-4">
+          <div className="w-full max-w-md rounded-2xl glass-modal border-[var(--tone-violet-border)] overflow-hidden">
+            <div className="h-1.5 w-full bg-gradient-to-r from-[var(--tone-violet)] via-[var(--tone-sky)] to-[var(--tone-emerald)]" />
+            <div className="p-6 sm:p-7 text-center">
+              <div className="w-12 h-12 rounded-xl bg-[var(--tone-emerald-soft)] border border-[var(--tone-emerald-border)] text-[var(--tone-emerald)] flex items-center justify-center mx-auto mb-4">
                 <Sparkles className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-extrabold text-slate-50 tracking-tight mb-1">
+              <h2 className="font-editorial text-xl font-semibold text-[var(--text-primary)] tracking-tight mb-1">
                 Target Matched — Level #{latestSolved.level}
               </h2>
-              <p className="text-xs text-slate-400 mb-5">
+              <p className="text-xs text-[var(--text-secondary)] mb-5">
                 {latestSolved.blocks} blocks reconstructed
               </p>
 
               <div className="grid grid-cols-3 gap-2.5 mb-5 text-left">
-                <div className="rounded-lg bg-[#06090f] border border-slate-800 p-3">
-                  <div className="text-[10px] font-mono uppercase text-slate-500">Time</div>
-                  <div className="font-mono text-base font-bold text-slate-100 mt-0.5">
+                <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3">
+                  <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                    Time
+                  </div>
+                  <div className="font-mono text-base font-bold text-[var(--text-primary)] mt-0.5">
                     {formatTimer(latestSolved.seconds)}
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#06090f] border border-slate-800 p-3">
-                  <div className="text-[10px] font-mono uppercase text-slate-500">Moves</div>
-                  <div className="font-mono text-base font-bold text-slate-100 mt-0.5">
+                <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3">
+                  <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                    Moves
+                  </div>
+                  <div className="font-mono text-base font-bold text-[var(--text-primary)] mt-0.5">
                     {latestSolved.moves}
                     {latestSolved.optimal !== null && (
-                      <span className="text-xs text-slate-500">/{latestSolved.optimal}</span>
+                      <span className="text-xs text-[var(--text-muted)]">
+                        /{latestSolved.optimal}
+                      </span>
                     )}
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#06090f] border border-slate-800 p-3">
-                  <div className="text-[10px] font-mono uppercase text-slate-500">Efficiency</div>
+                <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3">
+                  <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                    Efficiency
+                  </div>
                   <div
                     className={cn(
                       'font-mono text-base font-bold mt-0.5',
-                      latestSolved.efficiency === 100 ? 'text-emerald-400' : 'text-amber-400'
+                      latestSolved.efficiency === 100
+                        ? 'text-[var(--tone-emerald)]'
+                        : 'text-[var(--tone-amber)]'
                     )}
                   >
                     {latestSolved.efficiency !== null ? `${latestSolved.efficiency}%` : 'N/A'}
@@ -830,13 +901,13 @@ export function SkyscraperGamePage() {
                   latestSolved.moves <= latestSolved.optimal ? (
                     <Badge tone="emerald">Perfect Efficiency — Optimal Solution</Badge>
                   ) : (
-                    <span className="font-mono text-xs text-slate-400">
+                    <span className="font-mono text-xs text-[var(--text-secondary)]">
                       +{latestSolved.moves - latestSolved.optimal} moves over optimal (
                       {latestSolved.optimal})
                     </span>
                   )
                 ) : (
-                  <span className="font-mono text-xs text-slate-500">
+                  <span className="font-mono text-xs text-[var(--text-muted)]">
                     Optimal solver bypassed for &gt;6 blocks
                   </span>
                 )}
@@ -847,7 +918,7 @@ export function SkyscraperGamePage() {
                   type="button"
                   variant="secondary"
                   size="lg"
-                  className="flex-1"
+                  className="flex-1 min-h-[44px]"
                   onClick={handleFinishSession}
                 >
                   End Summary
@@ -856,7 +927,7 @@ export function SkyscraperGamePage() {
                   type="button"
                   variant="primary"
                   size="lg"
-                  className="flex-1 bg-violet-600 hover:bg-violet-500 border-violet-500/50"
+                  className="flex-1 min-h-[44px]"
                   onClick={handleNextLevel}
                 >
                   Next Level

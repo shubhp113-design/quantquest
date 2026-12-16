@@ -38,6 +38,27 @@ interface LatencyPoint {
 
 const ARROW_DIRS: ArrowDir[] = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
 const ZAPN_PB_KEY = 'qq_zapn_pb_v2';
+const DURATION_PRESETS = [30, 60, 90, 120] as const;
+
+interface SwitchTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: LatencyPoint }>;
+}
+
+function SwitchTooltip({ active, payload }: SwitchTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const pt = payload[0].payload;
+  return (
+    <div className="glass-modal rounded-xl px-3 py-2 text-[11px] font-mono shadow-lg">
+      <div className="text-[var(--text-muted)] mb-0.5">
+        Trial #{pt.trial} {pt.isSwitch ? '· Switch' : ''}
+      </div>
+      <div className="text-[var(--text-primary)]">
+        RT: <span className="font-bold text-[var(--tone-amber)]">{pt.ms} ms</span>
+      </div>
+    </div>
+  );
+}
 
 function readSwitchPB(): number {
   const existing = readLocalJSON<Record<string, number>>(ZAPN_PB_KEY, {});
@@ -110,7 +131,7 @@ function ArrowGlyph({ dir }: { dir: ArrowDir }) {
           : '-rotate-90';
 
   return (
-    <div className={cn('w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center', rotClass)}>
+    <div className={cn('w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center', rotClass)}>
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -118,7 +139,7 @@ function ArrowGlyph({ dir }: { dir: ArrowDir }) {
         strokeWidth="3.5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="w-full h-full text-slate-100"
+        className="w-full h-full text-[var(--text-primary)]"
       >
         <line x1="12" y1="19" x2="12" y2="5" />
         <polyline points="5 12 12 5 19 12" />
@@ -285,6 +306,12 @@ export function TheSwitchGamePage() {
     return { acc, avgRt, switchCost };
   }, [score, total]);
 
+  const handleDurationSelect = (val: number) => {
+    if (active) return;
+    setDuration(val);
+    setTimeLeft(val);
+  };
+
   const renderTaskBox = (position: ActiveTask) => {
     const isActiveBox = active && trial?.task === position;
     const label = position === 'top' ? 'Math: Is Odd?' : 'Arrows: Match?';
@@ -292,39 +319,39 @@ export function TheSwitchGamePage() {
     return (
       <div
         className={cn(
-          'w-full rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 relative min-h-[126px] border-2 transition-all duration-150',
+          'w-full rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 relative min-h-[112px] sm:min-h-[126px] border-2 transition-all duration-150',
           isActiveBox
-            ? 'opacity-100 scale-[1.015] border-amber-400 bg-amber-500/[0.06] shadow-[0_0_28px_rgba(245,158,11,0.16)]'
-            : 'opacity-30 scale-[0.985] border-slate-800 bg-slate-900/50 grayscale'
+            ? 'opacity-100 scale-[1.015] border-[var(--tone-amber)] bg-[var(--tone-amber-soft)] shadow-[0_0_24px_var(--tone-amber-soft)]'
+            : 'opacity-40 scale-[0.985] border-[var(--border-subtle)] bg-[var(--bg-inset)] grayscale'
         )}
       >
         <div
           className={cn(
-            'absolute left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-[0.16em] bg-[#0c121e]',
+            'absolute left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-[0.16em] bg-[var(--bg-elevated)] whitespace-nowrap',
             position === 'top' ? '-top-3' : '-bottom-3',
             isActiveBox
-              ? 'border-amber-500/60 text-amber-400'
-              : 'border-slate-800 text-slate-500'
+              ? 'border-[var(--tone-amber-border)] text-[var(--tone-amber)]'
+              : 'border-[var(--border-subtle)] text-[var(--text-muted)]'
           )}
         >
           {label}
         </div>
 
         {/* Left Half: Math */}
-        <div className="w-full sm:w-1/2 sm:border-r border-slate-800/80 sm:pr-4 flex items-center justify-center">
-          <span className="font-mono text-3xl sm:text-4xl font-black text-white tracking-wider tabular-nums">
+        <div className="w-full sm:w-1/2 sm:border-r border-[var(--border-subtle)] sm:pr-4 flex items-center justify-center">
+          <span className="font-mono text-3xl sm:text-4xl font-black text-[var(--text-primary)] tracking-wider tabular-nums">
             {trial ? trial.mathStr : '— + —'}
           </span>
         </div>
 
         {/* Right Half: Two 4-Arrow Sets */}
-        <div className="w-full sm:w-1/2 sm:pl-4 flex items-center justify-center gap-4">
+        <div className="w-full sm:w-1/2 sm:pl-4 flex items-center justify-center gap-3 sm:gap-4">
           <div className="flex items-center gap-1 sm:gap-1.5">
             {(trial?.arrows1 ?? ['UP', 'RIGHT', 'DOWN', 'LEFT']).map((d, i) => (
               <ArrowGlyph key={`a1-${i}`} dir={d} />
             ))}
           </div>
-          <div className="h-6 w-px bg-slate-700/80" />
+          <div className="h-6 w-px bg-[var(--border-strong)]" />
           <div className="flex items-center gap-1 sm:gap-1.5">
             {(trial?.arrows2 ?? ['UP', 'RIGHT', 'DOWN', 'LEFT']).map((d, i) => (
               <ArrowGlyph key={`a2-${i}`} dir={d} />
@@ -342,51 +369,77 @@ export function TheSwitchGamePage() {
       backTo="/zap-n"
       accentTone="amber"
       hud={
-        <div className="flex items-center gap-4 text-xs font-mono">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs font-mono">
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 uppercase text-[10px]">Time</span>
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">Time</span>
             <span
               className={cn(
                 'font-bold tabular-nums',
-                active && timeLeft <= 10 ? 'text-rose-400 animate-pulse' : 'text-slate-100'
+                active && timeLeft <= 10
+                  ? 'text-[var(--tone-rose)] animate-pulse'
+                  : 'text-[var(--text-primary)]'
               )}
             >
               {formatClock(active ? timeLeft : duration)}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-500 uppercase text-[10px]">Score</span>
-            <span className="font-bold text-amber-400 tabular-nums">{score}</span>
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">Score</span>
+            <span className="font-bold text-[var(--tone-amber)] tabular-nums">{score}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-slate-500 uppercase text-[10px]">PB</span>
-            <span className="font-bold text-slate-200 tabular-nums">{pb}</span>
+            <Trophy className="w-3.5 h-3.5 text-[var(--tone-amber)]" />
+            <span className="text-[var(--text-muted)] uppercase text-[10px]">PB</span>
+            <span className="font-bold text-[var(--text-primary)] tabular-nums">{pb}</span>
           </div>
         </div>
       }
-      footerHint="Controls: Left Arrow (←) = NO · Right Arrow (→) = YES"
+      footerHint={
+        <span className="hidden sm:inline">
+          Controls: Left Arrow (←) = NO · Right Arrow (→) = YES
+        </span>
+      }
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Protocol Setup & Chart */}
         <div className="lg:col-span-4 space-y-5">
           <Panel accent="amber" className="space-y-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+              <div className="w-10 h-10 rounded-xl bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] flex items-center justify-center text-[var(--tone-amber)]">
                 <Zap className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base font-extrabold tracking-tight text-slate-50 uppercase">
+                <h2 className="font-editorial text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                   Protocol Setup
                 </h2>
-                <p className="text-[11px] text-slate-400">Dual-rule cognitive task switching</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Dual-rule cognitive task switching
+                </p>
               </div>
             </div>
 
             <div>
-              <div className="flex justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mb-2">
+              <div className="flex justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)] mb-2">
                 <span>Session Duration</span>
-                <span className="font-mono text-amber-400">{duration}s</span>
+                <span className="font-mono text-[var(--tone-amber)]">{duration}s</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 mb-3">
+                {DURATION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={active}
+                    onClick={() => handleDurationSelect(preset)}
+                    className={cn(
+                      'min-h-[44px] rounded-xl border text-xs font-mono font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+                      duration === preset
+                        ? 'bg-[var(--tone-amber-soft)] text-[var(--tone-amber)] border-[var(--tone-amber-border)]'
+                        : 'bg-[var(--bg-inset)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]'
+                    )}
+                  >
+                    {preset}s
+                  </button>
+                ))}
               </div>
               <input
                 type="range"
@@ -395,39 +448,36 @@ export function TheSwitchGamePage() {
                 step={30}
                 value={duration}
                 disabled={active}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setDuration(val);
-                  setTimeLeft(val);
-                }}
+                onChange={(e) => handleDurationSelect(Number(e.target.value))}
                 className="terminal-range w-full disabled:opacity-50"
               />
             </div>
 
-            <div className="rounded-xl bg-slate-900/70 border border-slate-800 p-3.5 space-y-3">
+            <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3.5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center font-mono text-xs font-bold text-amber-400 shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] flex items-center justify-center font-mono text-xs font-bold text-[var(--tone-amber)] shrink-0">
                   1
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                     Top Box Active
                   </div>
-                  <div className="text-xs text-slate-200">
-                    Is the math result <strong className="text-amber-400">ODD</strong>?
+                  <div className="text-xs text-[var(--text-primary)]">
+                    Is the math result <strong className="text-[var(--tone-amber)]">ODD</strong>?
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center font-mono text-xs font-bold text-amber-400 shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-[var(--tone-amber-soft)] border border-[var(--tone-amber-border)] flex items-center justify-center font-mono text-xs font-bold text-[var(--tone-amber)] shrink-0">
                   2
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
                     Bottom Box Active
                   </div>
-                  <div className="text-xs text-slate-200">
-                    Are both arrow sets <strong className="text-amber-400">IDENTICAL</strong>?
+                  <div className="text-xs text-[var(--text-primary)]">
+                    Are both arrow sets{' '}
+                    <strong className="text-[var(--tone-amber)]">IDENTICAL</strong>?
                   </div>
                 </div>
               </div>
@@ -438,7 +488,7 @@ export function TheSwitchGamePage() {
               size="lg"
               disabled={active}
               onClick={startGame}
-              className="w-full bg-amber-600 hover:bg-amber-500 border-amber-500/50 text-slate-950 font-extrabold"
+              className="w-full min-h-[44px]"
             >
               {active ? (
                 'Session Running...'
@@ -453,10 +503,10 @@ export function TheSwitchGamePage() {
 
           <Panel className="h-52 flex flex-col">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 Reaction Latency (ms)
               </span>
-              <span className="text-[10px] font-mono text-amber-400">
+              <span className="text-[10px] font-mono text-[var(--tone-amber)] font-semibold">
                 {stats.avgRt > 0 ? `Avg ${stats.avgRt}ms` : '—'}
               </span>
             </div>
@@ -466,31 +516,22 @@ export function TheSwitchGamePage() {
                   <AreaChart data={latencies} margin={{ top: 6, right: 6, bottom: 0, left: -20 }}>
                     <defs>
                       <linearGradient id="switchGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                        <stop offset="5%" stopColor="var(--tone-amber)" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="var(--tone-amber)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="rgba(148,163,184,0.08)" vertical={false} />
+                    <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
                     <YAxis
-                      tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                      stroke="var(--text-muted)"
+                      tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0c121e',
-                        borderColor: '#1e293b',
-                        borderRadius: '0.5rem',
-                        fontSize: '12px',
-                        fontFamily: 'JetBrains Mono',
-                      }}
-                      formatter={(val: number) => [`${val} ms`, 'RT']}
-                      labelFormatter={(idx) => `Trial #${Number(idx) + 1}`}
-                    />
+                    <Tooltip content={<SwitchTooltip />} />
                     <Area
                       type="monotone"
                       dataKey="ms"
-                      stroke="#f59e0b"
+                      stroke="var(--tone-amber)"
                       strokeWidth={2}
                       fill="url(#switchGrad)"
                       isAnimationActive={false}
@@ -498,7 +539,7 @@ export function TheSwitchGamePage() {
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs font-mono text-slate-600">
+                <div className="h-full flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
                   Live response latency will stream here
                 </div>
               )}
@@ -507,41 +548,45 @@ export function TheSwitchGamePage() {
         </div>
 
         {/* Right: Game Stage */}
-        <div className="lg:col-span-8">
+        <div className={cn('lg:col-span-8', (active || finished) && 'order-first lg:order-none')}>
           <Panel
             className={cn(
-              'min-h-[480px] flex flex-col justify-between relative overflow-hidden transition-colors duration-200',
-              flash === 'success' && 'bg-emerald-950/25 border-emerald-500/40',
-              flash === 'error' && 'bg-rose-950/25 border-rose-500/40'
+              'min-h-[420px] sm:min-h-[480px] flex flex-col justify-between relative overflow-hidden transition-colors duration-200',
+              flash === 'success' &&
+                'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)]',
+              flash === 'error' && 'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)]'
             )}
           >
             {/* Top Timer Bar */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-slate-800">
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-[var(--bg-inset)]">
               <div
-                className="h-full bg-amber-500 transition-all duration-1000 ease-linear"
+                className={cn(
+                  'h-full transition-all duration-1000 ease-linear',
+                  active && timeLeft <= 10 ? 'bg-[var(--tone-rose)]' : 'bg-[var(--tone-amber)]'
+                )}
                 style={{ width: `${active ? (timeLeft / duration) * 100 : 100}%` }}
               />
             </div>
 
             {/* Dual Task Boxes */}
-            <div className="flex-1 flex flex-col items-center justify-center gap-6 py-6 max-w-2xl w-full mx-auto">
+            <div className="flex-1 flex flex-col items-center justify-center gap-6 py-5 sm:py-6 max-w-2xl w-full mx-auto">
               {renderTaskBox('top')}
               {renderTaskBox('bottom')}
             </div>
 
             {/* Response Buttons */}
-            <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto w-full pt-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-lg mx-auto w-full pt-2">
               <button
                 type="button"
                 disabled={!active}
                 onClick={() => handleInput(false)}
-                className="rounded-xl bg-slate-900 border border-slate-700 border-b-4 border-b-slate-800 hover:border-rose-500/60 hover:bg-slate-800/80 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed py-4 px-4 transition-all cursor-pointer group"
+                className="min-h-[60px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] border-b-4 hover:border-[var(--tone-rose-border)] hover:bg-[var(--tone-rose-soft)] active:translate-y-0.5 active:border-b disabled:opacity-40 disabled:cursor-not-allowed py-3.5 sm:py-4 px-4 transition-all cursor-pointer touch-manipulation select-none group"
               >
-                <div className="flex items-center justify-center gap-2 text-xl font-black text-white group-hover:text-rose-400 transition-colors">
+                <div className="flex items-center justify-center gap-2 text-xl font-black text-[var(--text-primary)] group-hover:text-[var(--tone-rose)] transition-colors">
                   <ArrowLeft className="w-5 h-5" />
                   NO
                 </div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500 mt-1">
+                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] mt-1">
                   Even / Different
                 </div>
               </button>
@@ -550,13 +595,13 @@ export function TheSwitchGamePage() {
                 type="button"
                 disabled={!active}
                 onClick={() => handleInput(true)}
-                className="rounded-xl bg-slate-900 border border-slate-700 border-b-4 border-b-slate-800 hover:border-emerald-500/60 hover:bg-slate-800/80 active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed py-4 px-4 transition-all cursor-pointer group"
+                className="min-h-[60px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] border-b-4 hover:border-[var(--tone-emerald-border)] hover:bg-[var(--tone-emerald-soft)] active:translate-y-0.5 active:border-b disabled:opacity-40 disabled:cursor-not-allowed py-3.5 sm:py-4 px-4 transition-all cursor-pointer touch-manipulation select-none group"
               >
-                <div className="flex items-center justify-center gap-2 text-xl font-black text-white group-hover:text-emerald-400 transition-colors">
+                <div className="flex items-center justify-center gap-2 text-xl font-black text-[var(--text-primary)] group-hover:text-[var(--tone-emerald)] transition-colors">
                   YES
                   <ArrowRight className="w-5 h-5" />
                 </div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500 mt-1">
+                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--text-muted)] mt-1">
                   Odd / Identical
                 </div>
               </button>
@@ -564,14 +609,14 @@ export function TheSwitchGamePage() {
 
             {/* Session Summary Overlay */}
             {finished && !active && (
-              <div className="absolute inset-0 z-20 bg-[#06090f]/92 backdrop-blur-md flex items-center justify-center p-6">
-                <div className="w-full max-w-md rounded-2xl bg-[#0c121e] border border-slate-700 p-7 text-center space-y-5 shadow-2xl">
+              <div className="absolute inset-0 z-20 bg-[var(--bg-overlay)] backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+                <div className="w-full max-w-md rounded-2xl glass-modal p-6 sm:p-7 text-center space-y-5">
                   <div>
                     <Badge tone="amber">Session Complete</Badge>
-                    <div className="font-mono text-5xl font-black text-white tabular-nums mt-2">
+                    <div className="font-mono text-5xl font-black text-[var(--text-primary)] tabular-nums mt-2">
                       {score}
                     </div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 mt-1">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)] mt-1">
                       Correct Responses ({duration}s)
                     </div>
                   </div>
@@ -600,7 +645,7 @@ export function TheSwitchGamePage() {
                     variant="primary"
                     size="lg"
                     onClick={startGame}
-                    className="w-full bg-amber-600 hover:bg-amber-500 border-amber-500/50 text-slate-950 font-extrabold"
+                    className="w-full min-h-[44px]"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Trade Next Session
