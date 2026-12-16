@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -66,17 +66,6 @@ function readSidebarCollapsed(): boolean {
   }
 }
 
-function getRouteTitle(pathname: string): string {
-  if (pathname === '/') return 'Overview';
-  if (pathname.startsWith('/questions')) return 'Question Bank';
-  if (pathname.startsWith('/tracks')) return 'Company Tracks';
-  if (pathname.startsWith('/math-lab')) return 'Execution Math';
-  if (pathname.startsWith('/sequence-lab')) return 'Pattern Lab';
-  if (pathname.startsWith('/zap-n')) return 'Zap-N Suite';
-  if (pathname.startsWith('/market')) return 'Market Making';
-  return 'QuantQuest';
-}
-
 export function TerminalShell({ children }: { children: React.ReactNode }) {
   const { user, mode, authModalOpen, setAuthModalOpen, signOut } = useAuth();
   const {
@@ -107,12 +96,10 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [themePopoverOpen, setThemePopoverOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
 
   const location = useLocation();
-  const themePopoverRef = useRef<HTMLDivElement>(null);
 
   const isSecondaryRouteActive = SECONDARY_MOBILE_ROUTES.some((item) =>
     location.pathname.startsWith(item.to)
@@ -128,7 +115,6 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMoreOpen(false);
-    setThemePopoverOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -138,24 +124,12 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
         setPaletteOpen((v) => !v);
       } else if (e.key === 'Escape') {
         if (moreOpen) setMoreOpen(false);
-        if (themePopoverOpen) setThemePopoverOpen(false);
         if (installHelpOpen) setInstallHelpOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [moreOpen, themePopoverOpen, installHelpOpen]);
-
-  useEffect(() => {
-    if (!themePopoverOpen) return;
-    function onPointerDown(e: MouseEvent) {
-      if (themePopoverRef.current && !themePopoverRef.current.contains(e.target as Node)) {
-        setThemePopoverOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', onPointerDown);
-    return () => document.removeEventListener('mousedown', onPointerDown);
-  }, [themePopoverOpen]);
+  }, [moreOpen, installHelpOpen]);
 
   if (mode === 'loading') {
     return (
@@ -542,88 +516,8 @@ export function TerminalShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="relative z-10 flex-1 min-w-0 flex flex-col min-h-screen">
-        {/* Compact Mobile Translucent Top Bar (< lg) */}
-        <header
-          className={cn(
-            'sticky top-0 z-30 lg:hidden border-b border-[var(--border-subtle)] bg-[var(--bg-sidebar)] backdrop-blur-2xl backdrop-saturate-150 px-4'
-          )}
-          style={{ paddingTop: 'env(safe-area-inset-top)' }}
-        >
-          <div className="min-h-[52px] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent)] font-editorial text-sm font-semibold shrink-0">
-                Q
-              </div>
-              <span className="font-editorial text-lg font-medium tracking-tight text-[var(--text-primary)] truncate">
-                {getRouteTitle(location.pathname)}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              {/* Offline Status Dot */}
-              <div
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
-                title={syncSummary}
-              >
-                <span className={cn('w-2 h-2 rounded-full', statusDotClass)} />
-                <span>{!isOnline ? 'Offline' : pendingSyncCount > 0 ? `${pendingSyncCount}` : 'Online'}</span>
-              </div>
-
-              {/* Quick Theme Switcher */}
-              <div className="relative" ref={themePopoverRef}>
-                <button
-                  type="button"
-                  onClick={() => setThemePopoverOpen((v) => !v)}
-                  className="min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                  aria-label="Switch theme"
-                  aria-expanded={themePopoverOpen}
-                >
-                  {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[var(--tone-amber)]" />}
-                </button>
-
-                {themePopoverOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl glass-modal p-1.5 z-50">
-                    <div className="px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-                      Appearance
-                    </div>
-                    {themes.map((opt) => {
-                      const active = opt.id === theme;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            setTheme(opt.id);
-                            setThemePopoverOpen(false);
-                          }}
-                          className={cn(
-                            'w-full flex items-center justify-between rounded-xl px-2.5 py-2 min-h-[42px] text-left text-xs font-medium transition-colors cursor-pointer',
-                            active
-                              ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
-                          )}
-                        >
-                          <span className="flex items-center gap-2">
-                            {opt.style === 'glass' ? (
-                              <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
-                            ) : (
-                              <Layers className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                            )}
-                            <span>{opt.label}</span>
-                          </span>
-                          {active && <Check className="w-3.5 h-3.5 text-[var(--accent)]" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </header>
-
         {/* Main Content */}
-        <main className="flex-1 px-4 py-5 pb-24 max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-10 lg:py-8 lg:pb-10 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 px-4 py-4 max-lg:pt-[calc(1rem+env(safe-area-inset-top))] pb-24 max-lg:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-10 lg:py-8 lg:pb-10 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

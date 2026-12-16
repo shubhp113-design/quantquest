@@ -264,6 +264,7 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
   const [comboGoal, setComboGoal] = useState<number>(3);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answerInput, setAnswerInput] = useState('');
+  const [pressedKeys, setPressedKeys] = useState<string[]>([]);
   const [correctTransition, setCorrectTransition] = useState(false);
   const [timeRemainingFrac, setTimeRemainingFrac] = useState(1);
   const [timeRemainingSec, setTimeRemainingSec] = useState(15);
@@ -274,6 +275,8 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
   const [expandedAttemptIdx, setExpandedAttemptIdx] = useState<number | null>(null);
 
   const attemptsRef = useRef<QuestionAttemptResult[]>([]);
+  const answerInputRef = useRef<string>('');
+  const activePointersRef = useRef<Map<number, string>>(new Map());
   const questionStartRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
   const transitionTimerRef = useRef<number | null>(null);
@@ -284,6 +287,17 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
   const finishedRoundRef = useRef<boolean>(false);
   const lockedCorrectRef = useRef<boolean>(false);
   const tunePanelRef = useRef<HTMLDivElement | null>(null);
+
+  const syncPressedKeys = useCallback(() => {
+    setPressedKeys(Array.from(new Set(activePointersRef.current.values())));
+  }, []);
+
+  const clearPressedKeys = useCallback(() => {
+    if (activePointersRef.current.size > 0) {
+      activePointersRef.current.clear();
+      setPressedKeys([]);
+    }
+  }, []);
 
   useEffect(() => {
     profileRef.current = profile;
@@ -373,17 +387,20 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
       if (finishedRoundRef.current) return;
       finishedRoundRef.current = true;
       lockedCorrectRef.current = false;
+      answerInputRef.current = '';
+      clearPressedKeys();
       stopQuestionTimer();
       clearTransitionTimer();
 
       const { nextProfile, summary } = applyRoundOutcome(profileRef.current, finalAttempts);
       commitProfile(nextProfile);
+      setAnswerInput('');
       setLastSummary(summary);
       setExpandedAttemptIdx(null);
       setLookaheadQueue(buildLookaheadQueue(nextProfile, LOOKAHEAD_QUEUE_SIZE));
       setView('summary');
     },
-    [clearTransitionTimer, commitProfile, stopQuestionTimer]
+    [clearPressedKeys, clearTransitionTimer, commitProfile, stopQuestionTimer]
   );
 
   const beginQuestionClock = useCallback(
@@ -425,6 +442,8 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
     finishedRoundRef.current = false;
     lockedCorrectRef.current = false;
     attemptsRef.current = [];
+    answerInputRef.current = '';
+    clearPressedKeys();
     activeQueueRef.current = roundSlice;
     currentIndexRef.current = 0;
 
@@ -440,7 +459,7 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
     if (roundSlice[0]) {
       beginQuestionClock(roundSlice[0]);
     }
-  }, [beginQuestionClock, lookaheadQueue]);
+  }, [beginQuestionClock, clearPressedKeys, lookaheadQueue]);
 
   const abortCurrentQuestion = useCallback(() => {
     if (view !== 'playing' || finishedRoundRef.current || lockedCorrectRef.current) return;
@@ -463,52 +482,98 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
         return;
       }
       if (action === 'Clear') {
+        answerInputRef.current = '';
         setAnswerInput('');
         return;
       }
       if (action === 'Backspace') {
-        setAnswerInput((prev) => (prev.length <= 1 ? '' : prev.slice(0, -1)));
+        const next =
+          answerInputRef.current.length <= 1 ? '' : answerInputRef.current.slice(0, -1);
+        answerInputRef.current = next;
+        setAnswerInput(next);
         return;
       }
 
       if (!/^[0-9]$/.test(action)) return;
+      if (answerInputRef.current.length >= 12) return;
 
-      setAnswerInput((prev) => {
-        const next = prev + action;
-        if (next === String(problem.answer)) {
-          // Exact match! Lock input, compute elapsed time immediately, and snap to next question after a crisp 90ms flash
-          lockedCorrectRef.current = true;
-          stopQuestionTimer();
-          const elapsedSec = (performance.now() - questionStartRef.current) / 1000;
-          const solved = evaluateAttempt(problem, elapsedSec, 'solved');
-          const nextAttempts = [...attemptsRef.current, solved];
-          attemptsRef.current = nextAttempts;
-          setRoundWorkload((w) => Number((w + problem.alpha).toFixed(1)));
-          setCorrectTransition(true);
+      const next = answerInputRef.current + action;
+      answerInputRef.current = next;
+      setAnswerInput(next);
 
-          const nextIdx = currentIndexRef.current + 1;
-          if (nextIdx >= activeQueueRef.current.length) {
-            clearTransitionTimer();
-            transitionTimerRef.current = window.setTimeout(() => {
-              finalizeRound(nextAttempts);
-            }, 100);
-          } else {
-            clearTransitionTimer();
-            transitionTimerRef.current = window.setTimeout(() => {
-              if (finishedRoundRef.current) return;
-              currentIndexRef.current = nextIdx;
-              setCurrentIndex(nextIdx);
-              setAnswerInput('');
-              setCorrectTransition(false);
-              lockedCorrectRef.current = false;
-              beginQuestionClock(activeQueueRef.current[nextIdx]);
-            }, 90);
-          }
+      if (next === String(problem.answer)) {
+        // Exact match! Lock input synchronously and snap to the next question
+        lockedCorrectRef.current = true;
+        stopQuestionTimer();
+        const elapsedSec = (performance.now() - questionStartRef.current) / 1000;
+        const solved = evaluateAttempt(problem, elapsedSec, 'solved');
+        const nextAttempts = [...attemptsRef.current, solved];
+        attemptsRef.current = nextAttempts;
+        setRoundWorkload((w) => Number((w + problem.alpha).toFixed(1)));
+        setCorrectTransition(true);
+
+        const nextIdx = currentIndexRef.current + 1;
+        if (nextIdx >= activeQueueRef.current.length) {
+          clearTransitionTimer();
+          transitionTimerRef.current = window.setTimeout(() => {
+            finalizeRound(nextAttempts);
+          }, 80);
+        } else {
+          clearTransitionTimer();
+          transitionTimerRef.current = window.setTimeout(() => {
+            if (finishedRoundRef.current) return;
+            currentIndexRef.current = nextIdx;
+            answerInputRef.current = '';
+            setCurrentIndex(nextIdx);
+            setAnswerInput('');
+            setCorrectTransition(false);
+            lockedCorrectRef.current = false;
+            beginQuestionClock(activeQueueRef.current[nextIdx]);
+          }, 65);
         }
-        return next;
-      });
+      }
     },
     [abortCurrentQuestion, beginQuestionClock, clearTransitionTimer, finalizeRound, stopQuestionTimer]
+  );
+
+  // Release stuck multi-touch visual states if pointer ends outside a keypad button
+  useEffect(() => {
+    if (view !== 'playing') {
+      clearPressedKeys();
+      return;
+    }
+    const releasePointer = (e: PointerEvent) => {
+      if (activePointersRef.current.delete(e.pointerId)) {
+        syncPressedKeys();
+      }
+    };
+    window.addEventListener('pointerup', releasePointer);
+    window.addEventListener('pointercancel', releasePointer);
+    return () => {
+      window.removeEventListener('pointerup', releasePointer);
+      window.removeEventListener('pointercancel', releasePointer);
+    };
+  }, [clearPressedKeys, syncPressedKeys, view]);
+
+  const handleKeypadPointerDown = useCallback(
+    (key: string) => (e: React.PointerEvent<HTMLButtonElement>) => {
+      // Allow secondary fingers (e.isPrimary === false) for fast two-thumb rollover typing
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      e.preventDefault();
+      activePointersRef.current.set(e.pointerId, key);
+      syncPressedKeys();
+      handleDigitAction(key);
+    },
+    [handleDigitAction, syncPressedKeys]
+  );
+
+  const handleKeypadPointerRelease = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (activePointersRef.current.delete(e.pointerId)) {
+        syncPressedKeys();
+      }
+    },
+    [syncPressedKeys]
   );
 
   // Global keyboard handler mirroring MathTrainer.ai uh() + Mh.key_down()
@@ -851,7 +916,7 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
                       : 'text-[var(--text-muted)]'
                 )}
               >
-                {answerInput ? Number(answerInput).toLocaleString() : '?'}
+                {answerInput ? answerInput.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '?'}
               </span>
             </div>
 
@@ -881,36 +946,79 @@ export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) 
 
           {/* Frosted Numeric Keypad (Auto-shown on touch/small viewports or when enabled) */}
           {showKeypad && (
-            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 sm:p-4">
-              <div className="mx-auto grid max-w-sm grid-cols-3 gap-2">
-                {keypadRows.flat().map((digit) => (
-                  <button
-                    key={digit}
-                    type="button"
-                    onClick={() => handleDigitAction(digit)}
-                    className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xl font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-95 touch-manipulation select-none cursor-pointer"
-                  >
-                    {digit}
-                  </button>
-                ))}
+            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 sm:p-4 touch-none select-none">
+              <div className="mx-auto grid max-w-sm grid-cols-3 gap-2 touch-none select-none">
+                {keypadRows.flat().map((digit) => {
+                  const pressed = pressedKeys.includes(digit);
+                  return (
+                    <button
+                      key={digit}
+                      type="button"
+                      onPointerDown={handleKeypadPointerDown(digit)}
+                      onPointerUp={handleKeypadPointerRelease}
+                      onPointerCancel={handleKeypadPointerRelease}
+                      onClick={(e) => {
+                        if (e.detail === 0) handleDigitAction(digit);
+                      }}
+                      className={cn(
+                        'glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xl font-semibold transition-transform duration-75 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-95 touch-none select-none cursor-pointer',
+                        pressed
+                          ? 'scale-[0.94] bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                          : 'text-[var(--text-primary)]'
+                      )}
+                    >
+                      {digit}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={() => handleDigitAction('Clear')}
-                  className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 touch-manipulation select-none cursor-pointer"
+                  onPointerDown={handleKeypadPointerDown('Clear')}
+                  onPointerUp={handleKeypadPointerRelease}
+                  onPointerCancel={handleKeypadPointerRelease}
+                  onClick={(e) => {
+                    if (e.detail === 0) handleDigitAction('Clear');
+                  }}
+                  className={cn(
+                    'glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xs font-medium transition-transform duration-75 hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 touch-none select-none cursor-pointer',
+                    pressedKeys.includes('Clear')
+                      ? 'scale-[0.94] bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                      : 'text-[var(--text-secondary)]'
+                  )}
                 >
                   Clear
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDigitAction('0')}
-                  className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xl font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-95 touch-manipulation select-none cursor-pointer"
+                  onPointerDown={handleKeypadPointerDown('0')}
+                  onPointerUp={handleKeypadPointerRelease}
+                  onPointerCancel={handleKeypadPointerRelease}
+                  onClick={(e) => {
+                    if (e.detail === 0) handleDigitAction('0');
+                  }}
+                  className={cn(
+                    'glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xl font-semibold transition-transform duration-75 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-95 touch-none select-none cursor-pointer',
+                    pressedKeys.includes('0')
+                      ? 'scale-[0.94] bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                      : 'text-[var(--text-primary)]'
+                  )}
                 >
                   0
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDigitAction('Backspace')}
-                  className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 touch-manipulation select-none cursor-pointer"
+                  onPointerDown={handleKeypadPointerDown('Backspace')}
+                  onPointerUp={handleKeypadPointerRelease}
+                  onPointerCancel={handleKeypadPointerRelease}
+                  onClick={(e) => {
+                    if (e.detail === 0) handleDigitAction('Backspace');
+                  }}
+                  className={cn(
+                    'glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xs font-medium transition-transform duration-75 hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 touch-none select-none cursor-pointer',
+                    pressedKeys.includes('Backspace')
+                      ? 'scale-[0.94] bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                      : 'text-[var(--text-secondary)]'
+                  )}
                 >
                   ⌫ Del
                 </button>
