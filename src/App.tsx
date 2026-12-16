@@ -62,9 +62,9 @@ const StockMasterGamePage = lazy(() =>
 function ModuleLoader() {
   return (
     <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3">
-      <div className="w-8 h-8 rounded-full border-2 border-slate-800 border-t-sky-400 animate-spin" />
-      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
-        Loading Module...
+      <div className="w-8 h-8 rounded-full border-2 border-[var(--border-strong)] border-t-[var(--accent)] animate-spin" />
+      <span className="text-xs font-medium text-ink-subtle">
+        Loading...
       </span>
     </div>
   );
