@@ -549,7 +549,7 @@ export function SequenceLabPage() {
 
   const startSession = useCallback(() => {
     if (!config.num && !config.let) {
-      setConfigError('Enable at least one pattern pool (Number or Letter) before training.');
+      setConfigError('Enable at least one pattern pool (Number or Letter) before starting.');
       return;
     }
     setConfigError(null);
@@ -707,30 +707,35 @@ export function SequenceLabPage() {
         <>
           <PageHeader
             backTo="/"
-            backLabel="Hub"
-            badge="SEQ-04 · PATTERN RECOGNITION"
+            backLabel="Overview"
+            badge="Pattern recognition"
             badgeTone="rose"
             title="Sequence"
             accentWord="Lab"
-            accentColor="text-rose-400"
+            accentColor="text-[var(--tone-rose)]"
             subtitle="Universal numerical & alphabetical series generator covering primes, Fibonacci, mixed ops, ciphers, and real-world sequences."
             actions={
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {user ? (
                   <Badge tone="emerald">
                     <Cloud className="h-3 w-3" />
-                    Cloud Sync
+                    Cloud synced
                   </Badge>
                 ) : (
                   <>
                     <Badge tone="amber">
                       <HardDrive className="h-3 w-3" />
-                      Local Mode
+                      Local mode
                     </Badge>
                     {scores.length > 0 && (
-                      <Button variant="ghost" size="sm" onClick={handleClearLocal}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleClearLocal}
+                        className="min-h-[40px]"
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Reset Local
+                        Reset local
                       </Button>
                     )}
                   </>
@@ -743,32 +748,29 @@ export function SequenceLabPage() {
             {/* Configuration Panel */}
             <div className="lg:col-span-5">
               <Panel accent="rose" className="space-y-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-400">
-                      <Binary className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold tracking-wide text-slate-100">
-                        Universal Pattern Pool
-                      </h2>
-                      <p className="text-[11px] text-slate-500">
-                        20 distinct numeric &amp; letter sequence engines
-                      </p>
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)] text-[var(--tone-rose)] shrink-0">
+                    <Binary className="h-4 w-4" />
                   </div>
-                  <Badge tone="rose">V3.0</Badge>
+                  <div>
+                    <h2 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
+                      Pattern configuration
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      20 numeric &amp; letter sequence engines
+                    </p>
+                  </div>
                 </div>
 
                 {/* Pattern Pool Toggles */}
-                <div className="space-y-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-4">
-                  <label className="flex cursor-pointer items-center justify-between gap-3 select-none">
+                <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 select-none min-h-[44px]">
                     <div>
-                      <span className="block text-xs font-semibold text-slate-200">
-                        Number Patterns
+                      <span className="block text-xs font-medium text-[var(--text-primary)]">
+                        Number patterns
                       </span>
-                      <span className="text-[11px] text-slate-500">
-                        Arithmetic, Geometric, Primes, Fib, Squares, Mixed Ops, Interwoven
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        Arithmetic, geometric, primes, Fibonacci, squares, mixed ops
                       </span>
                     </div>
                     <input
@@ -778,19 +780,19 @@ export function SequenceLabPage() {
                         setConfigError(null);
                         setConfig((p) => ({ ...p, num: e.target.checked }));
                       }}
-                      className="h-4 w-4 shrink-0 rounded border-slate-700 bg-slate-900 accent-rose-500"
+                      className="h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--tone-rose)]"
                     />
                   </label>
 
-                  <div className="h-px bg-slate-800/80" />
+                  <div className="h-px bg-[var(--border-subtle)]" />
 
-                  <label className="flex cursor-pointer items-center justify-between gap-3 select-none">
+                  <label className="flex cursor-pointer items-center justify-between gap-3 select-none min-h-[44px]">
                     <div>
-                      <span className="block text-xs font-semibold text-slate-200">
-                        Letter Patterns
+                      <span className="block text-xs font-medium text-[var(--text-primary)]">
+                        Letter patterns
                       </span>
-                      <span className="text-[11px] text-slate-500">
-                        Alpha Steps, Skips, Reverse, Interwoven, Real-World Series
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        Alphabet steps, skips, reverse, interwoven, real-world series
                       </span>
                     </div>
                     <input
@@ -800,13 +802,13 @@ export function SequenceLabPage() {
                         setConfigError(null);
                         setConfig((p) => ({ ...p, let: e.target.checked }));
                       }}
-                      className="h-4 w-4 shrink-0 rounded border-slate-700 bg-slate-900 accent-rose-500"
+                      className="h-4 w-4 shrink-0 rounded border-[var(--border-strong)] accent-[var(--tone-rose)]"
                     />
                   </label>
                 </div>
 
                 {/* Duration & Count Sliders */}
-                <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-800/90 bg-slate-950/60 p-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4 sm:grid-cols-2">
                   <div
                     className={cn(
                       'transition-opacity',
@@ -814,10 +816,10 @@ export function SequenceLabPage() {
                     )}
                   >
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">
                         Duration
                       </span>
-                      <span className="font-mono text-xs font-bold text-rose-400">
+                      <span className="font-mono text-xs font-semibold text-[var(--tone-rose)]">
                         {config.dur}m
                       </span>
                     </div>
@@ -836,10 +838,10 @@ export function SequenceLabPage() {
 
                   <div>
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                      <span className="text-xs font-medium text-[var(--text-secondary)]">
                         Questions
                       </span>
-                      <span className="font-mono text-xs font-bold text-rose-400">
+                      <span className="font-mono text-xs font-semibold text-[var(--tone-rose)]">
                         {config.count === 50 ? '∞' : config.count}
                       </span>
                     </div>
@@ -862,95 +864,93 @@ export function SequenceLabPage() {
                   type="button"
                   onClick={() => setConfig((p) => ({ ...p, infinite: !p.infinite }))}
                   className={cn(
-                    'flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-all cursor-pointer',
+                    'min-h-[48px] flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition-all cursor-pointer',
                     config.infinite
-                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
+                      ? 'border-[var(--tone-amber-border)] bg-[var(--tone-amber-soft)] text-[var(--tone-amber)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                   )}
                 >
-                  <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em]">
+                  <span className="flex items-center gap-2 text-xs font-medium">
                     <InfinityIcon className="h-4 w-4" />
-                    No Time Limit
+                    No time limit
                   </span>
                   <span
                     className={cn(
-                      'h-2 w-2 rounded-full',
-                      config.infinite
-                        ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]'
-                        : 'bg-slate-700'
+                      'h-2.5 w-2.5 rounded-full',
+                      config.infinite ? 'bg-[var(--tone-amber)]' : 'bg-[var(--border-strong)]'
                     )}
                   />
                 </button>
 
                 {/* Input Mode Segmented Control */}
                 <div>
-                  <span className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                    Input Mode
+                  <span className="mb-2 block text-xs font-medium text-[var(--text-secondary)]">
+                    Input mode
                   </span>
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-slate-950 p-1">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1">
                     <button
                       type="button"
                       onClick={() => setConfig((p) => ({ ...p, qType: 'open' }))}
                       className={cn(
-                        'flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all cursor-pointer',
+                        'min-h-[44px] flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer',
                         config.qType === 'open'
-                          ? 'bg-rose-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       )}
                     >
                       <Keyboard className="h-3.5 w-3.5" />
-                      Type Answer
+                      Type answer
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfig((p) => ({ ...p, qType: 'multi' }))}
                       className={cn(
-                        'flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all cursor-pointer',
+                        'min-h-[44px] flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-medium transition-all cursor-pointer',
                         config.qType === 'multi'
-                          ? 'bg-rose-600 text-white shadow-sm'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       )}
                     >
                       <ListChecks className="h-3.5 w-3.5" />
-                      Multiple Choice
+                      Multiple choice
                     </button>
                   </div>
                 </div>
 
                 {configError && (
-                  <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300">
+                  <div className="flex items-center gap-2 rounded-xl border border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--tone-rose)]">
                     <ShieldAlert className="h-4 w-4 shrink-0" />
                     {configError}
                   </div>
                 )}
 
                 <Button
-                  variant="danger"
+                  variant="primary"
                   size="lg"
                   onClick={startSession}
-                  className="w-full py-3.5 text-sm uppercase tracking-[0.14em]"
+                  className="w-full min-h-[48px] text-sm"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  Start Training
+                  Start training
                 </Button>
               </Panel>
             </div>
 
             {/* KPIs, Trend Chart & Recent Sessions */}
             <div className="space-y-6 lg:col-span-7">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
                 <MetricTile
-                  label="Highest Accuracy"
+                  label="Highest accuracy"
                   value={loadingScores ? '—' : `${stats.highestAcc}%`}
                   tone="rose"
                 />
                 <MetricTile
-                  label="Avg Accuracy"
+                  label="Average accuracy"
                   value={loadingScores ? '—' : `${stats.avgAcc}%`}
                   tone="sky"
                 />
                 <MetricTile
-                  label="Total Attempts"
+                  label="Total attempts"
                   value={loadingScores ? '—' : stats.totalAttempts}
                   sublabel="runs"
                   tone="emerald"
@@ -958,28 +958,30 @@ export function SequenceLabPage() {
               </div>
 
               <Panel className="flex flex-col">
-                <div className="mb-4 flex items-center justify-between">
+                <div className="mb-4 flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-                      <Activity className="h-4 w-4 text-rose-400" />
-                      Accuracy Trend
+                    <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                      <Activity className="h-4 w-4 text-[var(--tone-rose)]" />
+                      Accuracy trend
                     </h2>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                       Percentage accuracy across recent training sessions
                     </p>
                   </div>
-                  <span className="font-mono text-[11px] text-slate-500">0 – 100%</span>
+                  <span className="font-mono text-xs text-[var(--text-muted)] shrink-0">
+                    0 – 100%
+                  </span>
                 </div>
 
                 <div className="h-[240px] w-full">
                   {chartData.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 text-center">
-                      <Sparkles className="mb-2 h-6 w-6 text-slate-600" />
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-                        No Sessions Yet
+                    <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-inset)] px-4 text-center">
+                      <Sparkles className="mb-2 h-6 w-6 text-[var(--text-muted)]" />
+                      <p className="text-xs font-medium text-[var(--text-secondary)]">
+                        No sessions yet
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Complete a pattern drill to visualize accuracy trends.
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        Complete a pattern drill to plot accuracy trends.
                       </p>
                     </div>
                   ) : (
@@ -990,50 +992,52 @@ export function SequenceLabPage() {
                       >
                         <defs>
                           <linearGradient id="seqAccGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
-                            <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
+                            <stop offset="5%" stopColor="var(--tone-rose)" stopOpacity={0.32} />
+                            <stop offset="95%" stopColor="var(--tone-rose)" stopOpacity={0.0} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid
-                          stroke="rgba(148,163,184,0.08)"
+                          stroke="var(--border-subtle)"
                           strokeDasharray="3 3"
                           vertical={false}
                         />
                         <XAxis
                           dataKey="idx"
-                          stroke="#475569"
-                          tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                          stroke="var(--border-strong)"
+                          tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                           tickLine={false}
                           axisLine={false}
                         />
                         <YAxis
                           domain={[0, 100]}
-                          stroke="#f43f5e"
-                          tick={{ fill: '#fb7185', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                          stroke="var(--tone-rose)"
+                          tick={{ fill: 'var(--tone-rose)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
                           tickLine={false}
                           axisLine={false}
                           unit="%"
                         />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#0c121e',
-                            borderColor: '#1e293b',
+                            backgroundColor: 'var(--bg-elevated)',
+                            borderColor: 'var(--border-strong)',
                             borderRadius: '0.75rem',
+                            color: 'var(--text-primary)',
                             fontSize: '12px',
                             fontFamily: 'JetBrains Mono, monospace',
+                            boxShadow: 'var(--glass-shadow-elevated)',
                           }}
-                          labelStyle={{ color: '#94a3b8', marginBottom: '4px' }}
+                          labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
                           formatter={(value: number) => [`${value}%`, 'Accuracy']}
                         />
                         <Area
                           type="monotone"
                           dataKey="acc"
                           name="Accuracy"
-                          stroke="#f43f5e"
+                          stroke="var(--tone-rose)"
                           strokeWidth={2.5}
                           fill="url(#seqAccGrad)"
-                          dot={{ r: 3.5, fill: '#f43f5e', strokeWidth: 0 }}
-                          activeDot={{ r: 5, fill: '#fda4af' }}
+                          dot={{ r: 3.5, fill: 'var(--tone-rose)', strokeWidth: 0 }}
+                          activeDot={{ r: 5, fill: 'var(--tone-rose)' }}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
@@ -1044,16 +1048,16 @@ export function SequenceLabPage() {
               {/* Recent Sessions List */}
               <Panel>
                 <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-                    Recent Sessions
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Recent sessions
                   </h3>
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-[var(--text-muted)]">
                     {recentSessions.length} recorded
                   </span>
                 </div>
 
                 {recentSessions.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-slate-500">
+                  <p className="py-6 text-center text-xs text-[var(--text-muted)]">
                     No completed sessions recorded yet.
                   </p>
                 ) : (
@@ -1061,33 +1065,31 @@ export function SequenceLabPage() {
                     {recentSessions.map((entry, idx) => (
                       <div
                         key={entry.id ?? `${entry.played_at}-${idx}`}
-                        className="flex items-center justify-between rounded-xl border border-slate-800/90 bg-slate-950/60 px-4 py-3"
+                        className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-3"
                       >
                         <div>
-                          <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                          <span className="block font-mono text-[11px] text-[var(--text-muted)]">
                             {formatDateShort(entry.played_at)}
                           </span>
                           <span
                             className={cn(
-                              'font-mono text-xl font-extrabold tabular-nums',
+                              'font-mono text-xl font-bold tabular-nums',
                               entry.score >= 80
-                                ? 'text-emerald-400'
+                                ? 'text-[var(--tone-emerald)]'
                                 : entry.score >= 50
-                                  ? 'text-amber-400'
-                                  : 'text-rose-400'
+                                  ? 'text-[var(--tone-amber)]'
+                                  : 'text-[var(--tone-rose)]'
                             )}
                           >
                             {Math.round(entry.score)}%
                           </span>
-                          <span className="ml-1.5 text-[10px] font-semibold uppercase text-slate-500">
-                            acc
-                          </span>
+                          <span className="ml-1.5 text-xs text-[var(--text-muted)]">acc</span>
                         </div>
                         <div className="text-right">
-                          <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                          <span className="block text-[11px] font-medium text-[var(--text-muted)]">
                             Questions
                           </span>
-                          <span className="font-mono text-sm font-bold text-slate-200 tabular-nums">
+                          <span className="font-mono text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                             {Math.round(entry.speed)}
                           </span>
                         </div>
@@ -1103,55 +1105,62 @@ export function SequenceLabPage() {
 
       {/* Full-Focus Active Training View */}
       {view === 'playing' && currentQ && (
-        <div className="mx-auto max-w-4xl py-4">
+        <div className="mx-auto max-w-4xl py-2 sm:py-4">
           {/* HUD Bar */}
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-[#0c121e] px-4 py-3">
-            <div className="flex items-center gap-3">
+          <div className="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl glass-surface px-4 py-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               <Badge tone="rose">
                 Q {qIndex} / {config.count === 50 ? '∞' : config.count}
               </Badge>
               <Badge tone={currentQ.category === 'number' ? 'sky' : 'violet'}>
-                {currentQ.category === 'number' ? 'NUMERIC' : 'LETTER'}
+                {currentQ.category === 'number' ? 'Numeric' : 'Letter'}
               </Badge>
               {answeredSoFar > 0 && (
-                <span className="hidden font-mono text-xs text-slate-400 sm:inline">
+                <span className="hidden font-mono text-xs text-[var(--text-secondary)] sm:inline">
                   Acc:{' '}
-                  <span className="font-bold text-slate-200 tabular-nums">{liveAcc}%</span>
+                  <span className="font-semibold text-[var(--text-primary)] tabular-nums">
+                    {liveAcc}%
+                  </span>
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5 font-mono text-base font-bold text-slate-100 tabular-nums">
-                <Clock className="h-4 w-4 text-rose-400" />
+            <div className="flex items-center gap-2 sm:gap-3.5">
+              <div className="flex items-center gap-1.5 font-mono text-base font-semibold text-[var(--text-primary)] tabular-nums">
+                <Clock className="h-4 w-4 text-[var(--tone-rose)]" />
                 <span
                   className={cn(
-                    !config.infinite && clockSeconds <= 15 && 'text-rose-400'
+                    !config.infinite && clockSeconds <= 15 && 'text-[var(--tone-rose)]'
                   )}
                 >
                   {formatClock(clockSeconds)}
                 </span>
               </div>
               {answeredSoFar > 0 && (
-                <Button variant="secondary" size="sm" onClick={finishSession}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={finishSession}
+                  className="min-h-[40px]"
+                >
                   <Flag className="h-3.5 w-3.5" />
                   Finish
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={handleExit}>
+              <Button variant="ghost" size="sm" onClick={handleExit} className="min-h-[40px]">
                 <X className="h-4 w-4" />
                 Exit
               </Button>
             </div>
           </div>
 
-          <Panel accent="rose" className="p-6 sm:p-10">
+          <Panel accent="rose" className="p-5 sm:p-10">
             {/* Sequence Tiles */}
-            <div className="mb-10 flex flex-wrap items-center justify-center gap-2.5 sm:gap-4">
+            <div className="mb-8 sm:mb-10 flex flex-wrap items-center justify-center gap-2 sm:gap-4">
               {currentQ.terms.map((term, i) => (
                 <div
                   key={`${term}-${i}`}
-                  className="flex min-w-[3.75rem] items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950/90 px-4 py-4 font-mono text-2xl font-extrabold text-slate-100 shadow-inner tabular-nums sm:min-w-[5rem] sm:px-5 sm:py-5 sm:text-4xl"
+                  className="flex min-w-[3.25rem] items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-inset)] px-3 py-3 font-mono text-xl font-bold text-[var(--text-primary)] tabular-nums sm:min-w-[5rem] sm:px-5 sm:py-5 sm:text-4xl"
                 >
                   {term}
                 </div>
@@ -1160,12 +1169,12 @@ export function SequenceLabPage() {
               {/* Target '?' Tile */}
               <div
                 className={cn(
-                  'flex min-w-[3.75rem] items-center justify-center rounded-xl border-2 px-4 py-4 font-mono text-2xl font-extrabold tabular-nums transition-all sm:min-w-[5rem] sm:px-5 sm:py-5 sm:text-4xl',
+                  'flex min-w-[3.25rem] items-center justify-center rounded-xl border-2 px-3 py-3 font-mono text-xl font-bold tabular-nums transition-all sm:min-w-[5rem] sm:px-5 sm:py-5 sm:text-4xl',
                   feedback
                     ? feedback.correct
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-[0_0_24px_rgba(16,185,129,0.25)]'
-                      : 'border-rose-500 bg-rose-500/15 text-rose-300 shadow-[0_0_24px_rgba(244,63,94,0.25)]'
-                    : 'border-dashed border-rose-500/70 bg-rose-500/10 text-rose-400'
+                      ? 'border-[var(--tone-emerald)] bg-[var(--tone-emerald-soft)] text-[var(--tone-emerald)]'
+                      : 'border-[var(--tone-rose)] bg-[var(--tone-rose-soft)] text-[var(--tone-rose)]'
+                    : 'border-dashed border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)] text-[var(--tone-rose)]'
                 )}
               >
                 {feedback ? feedback.answer : '?'}
@@ -1183,21 +1192,34 @@ export function SequenceLabPage() {
                     evaluateAnswer(typedInput, false);
                   }
                 }}
-                className="mx-auto max-w-xs"
+                className="mx-auto max-w-sm space-y-4"
               >
                 <input
                   ref={inputRef}
                   type="text"
+                  inputMode={currentQ.category === 'number' ? 'numeric' : 'text'}
                   autoComplete="off"
                   autoFocus
                   disabled={Boolean(feedback)}
                   value={typedInput}
                   onChange={(e) => setTypedInput(e.target.value)}
                   placeholder="?"
-                  className="w-full border-b-2 border-slate-700 bg-transparent py-3 text-center font-mono text-4xl font-extrabold uppercase text-slate-50 placeholder-slate-800 outline-none transition-colors focus:border-rose-500 disabled:opacity-60 sm:text-5xl"
+                  className="w-full border-b-2 border-[var(--border-strong)] bg-transparent py-2.5 text-center font-mono text-4xl font-bold uppercase text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors focus:border-[var(--accent)] disabled:opacity-60 sm:text-5xl"
                 />
-                <p className="mt-3 text-center font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
-                  Press Enter to Submit
+                {!feedback && (
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    disabled={!typedInput.trim()}
+                    className="w-full min-h-[48px]"
+                  >
+                    Submit answer
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                )}
+                <p className="hidden sm:block text-center font-mono text-xs text-[var(--text-muted)]">
+                  Press Enter to submit
                 </p>
               </form>
             ) : (
@@ -1213,22 +1235,22 @@ export function SequenceLabPage() {
                       disabled={Boolean(feedback)}
                       onClick={() => evaluateAnswer(opt, false)}
                       className={cn(
-                        'group relative flex items-center justify-center rounded-xl border px-4 py-4 font-mono text-2xl font-bold transition-all cursor-pointer disabled:cursor-default',
+                        'group relative min-h-[56px] sm:min-h-[64px] flex items-center justify-center rounded-2xl border px-4 py-4 font-mono text-2xl font-semibold transition-all cursor-pointer disabled:cursor-default',
                         !feedback &&
-                          'border-slate-700/90 bg-slate-900/90 text-slate-100 hover:border-rose-500/60 hover:bg-slate-800 active:scale-[0.98]',
+                          'glass-pill text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-surface-hover)] active:scale-[0.98]',
                         feedback &&
                           isCorrectOpt &&
-                          'border-emerald-500/80 bg-emerald-500/15 text-emerald-300',
+                          'border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)] text-[var(--tone-emerald)]',
                         feedback &&
                           isChosenWrong &&
-                          'border-rose-500/80 bg-rose-500/15 text-rose-300',
+                          'border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)] text-[var(--tone-rose)]',
                         feedback &&
                           !isCorrectOpt &&
                           !isChosenWrong &&
-                          'border-slate-800 bg-slate-950/60 text-slate-600'
+                          'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] opacity-60'
                       )}
                     >
-                      <span className="absolute left-3 top-2.5 rounded border border-slate-700/80 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 group-hover:border-rose-500/40 group-hover:text-rose-400">
+                      <span className="hidden sm:inline-flex absolute left-3 top-2.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--text-muted)] group-hover:border-[var(--accent-border)] group-hover:text-[var(--accent)]">
                         {idx + 1}
                       </span>
                       {opt}
@@ -1242,41 +1264,48 @@ export function SequenceLabPage() {
             {feedback && (
               <div
                 className={cn(
-                  'mt-8 rounded-xl border p-4 transition-all',
+                  'mt-7 rounded-2xl border p-4 transition-all',
                   feedback.correct
-                    ? 'border-emerald-500/35 bg-emerald-500/10'
-                    : 'border-rose-500/35 bg-rose-500/10'
+                    ? 'border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)]'
+                    : 'border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)]'
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       {feedback.correct ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                        <CheckCircle2 className="h-4 w-4 text-[var(--tone-emerald)] shrink-0" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-rose-400" />
+                        <XCircle className="h-4 w-4 text-[var(--tone-rose)] shrink-0" />
                       )}
                       <span
                         className={cn(
-                          'text-xs font-bold uppercase tracking-[0.14em]',
-                          feedback.correct ? 'text-emerald-300' : 'text-rose-300'
+                          'text-xs font-semibold',
+                          feedback.correct
+                            ? 'text-[var(--tone-emerald)]'
+                            : 'text-[var(--tone-rose)]'
                         )}
                       >
                         {feedback.correct
                           ? 'Correct'
                           : feedback.skipped
-                            ? `Skipped — Answer: ${feedback.answer}`
-                            : `Incorrect (You entered ${feedback.userAnswer}) — Answer: ${feedback.answer}`}
+                            ? `Skipped — answer: ${feedback.answer}`
+                            : `Incorrect (you entered ${feedback.userAnswer}) — answer: ${feedback.answer}`}
                       </span>
                     </div>
-                    <p className="font-mono text-xs text-slate-300">
-                      Rule: <span className="text-sky-300">{feedback.explanation}</span>
+                    <p className="font-mono text-xs text-[var(--text-primary)]">
+                      Rule: <span className="text-[var(--tone-sky)]">{feedback.explanation}</span>
                     </p>
                   </div>
 
                   {!feedback.correct && (
-                    <Button variant="primary" size="sm" onClick={advanceToNextQuestion}>
-                      Next [Enter]
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onClick={advanceToNextQuestion}
+                      className="min-h-[44px]"
+                    >
+                      Next <span className="hidden sm:inline">[Enter]</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
                   )}
@@ -1286,20 +1315,21 @@ export function SequenceLabPage() {
 
             {/* Footer Controls */}
             {!feedback && (
-              <div className="mt-8 flex items-center justify-center gap-3">
+              <div className="mt-6 sm:mt-8 flex items-center justify-center gap-3">
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size="md"
                   onClick={() => evaluateAnswer('', true)}
+                  className="min-h-[44px]"
                 >
-                  <SkipForward className="h-3.5 w-3.5 text-amber-400" />
+                  <SkipForward className="h-3.5 w-3.5 text-[var(--tone-amber)]" />
                   Skip
                 </Button>
               </div>
             )}
           </Panel>
 
-          <p className="mt-4 text-center font-mono text-[11px] text-slate-500">
+          <p className="hidden sm:block mt-4 text-center font-mono text-xs text-[var(--text-muted)]">
             {config.qType === 'multi'
               ? 'Press keys 1–4 to answer · Enter to advance after rule review'
               : 'Type answer and press Enter · Review pattern rules on misses'}
@@ -1309,33 +1339,43 @@ export function SequenceLabPage() {
 
       {/* Match Review Summary View */}
       {view === 'review' && review && (
-        <div className="mx-auto max-w-4xl py-4">
+        <div className="mx-auto max-w-4xl py-2 sm:py-4">
           <Panel accent={review.accuracy >= 80 ? 'emerald' : 'rose'} className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/80 pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
               <div>
                 <Badge tone="rose" className="mb-2">
-                  MATCH REVIEW
+                  Session review
                 </Badge>
-                <h2 className="text-2xl font-extrabold tracking-tight text-slate-50">
-                  Pattern Drill Breakdown
+                <h2 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[var(--text-primary)]">
+                  Pattern drill breakdown
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)]">
                   {review.correctCount} / {review.totalCount} correct · Saved to{' '}
                   {user ? 'Cloud Sync' : 'Local Storage'}
                 </p>
               </div>
-              <div className="flex items-center gap-2.5">
-                <Button variant="secondary" onClick={() => setView('dashboard')}>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  onClick={() => setView('dashboard')}
+                  className="min-h-[44px]"
+                >
                   Dashboard
                 </Button>
-                <Button variant="danger" onClick={startSession}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={startSession}
+                  className="min-h-[44px]"
+                >
                   <RotateCcw className="h-4 w-4" />
-                  Train Again
+                  Train again
                 </Button>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
               <MetricTile
                 label="Accuracy"
                 value={`${review.accuracy}%`}
@@ -1348,7 +1388,7 @@ export function SequenceLabPage() {
                 tone="sky"
               />
               <MetricTile
-                label="Missed / Skipped"
+                label="Missed / skipped"
                 value={review.totalCount - review.correctCount}
                 tone="amber"
               />
@@ -1356,7 +1396,7 @@ export function SequenceLabPage() {
 
             <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
               {review.history.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-500">
+                <p className="py-8 text-center text-xs text-[var(--text-muted)]">
                   No questions were answered in this session.
                 </p>
               ) : (
@@ -1364,12 +1404,14 @@ export function SequenceLabPage() {
                   <div
                     key={`${item.display}-${idx}`}
                     className={cn(
-                      'rounded-xl border bg-slate-950/70 p-4',
-                      item.correct ? 'border-emerald-500/25' : 'border-rose-500/30'
+                      'rounded-2xl border bg-[var(--bg-inset)] p-4',
+                      item.correct
+                        ? 'border-[var(--tone-emerald-border)]'
+                        : 'border-[var(--tone-rose-border)]'
                     )}
                   >
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="font-mono text-[11px] font-bold uppercase text-slate-500">
+                      <span className="font-mono text-xs font-medium text-[var(--text-muted)]">
                         Q{idx + 1}
                       </span>
                       <Badge
@@ -1385,18 +1427,20 @@ export function SequenceLabPage() {
                       </Badge>
                     </div>
 
-                    <div className="mb-2 font-mono text-lg font-bold tracking-wide text-slate-100">
+                    <div className="mb-2 font-mono text-base sm:text-lg font-semibold tracking-wide text-[var(--text-primary)]">
                       {item.display},{' '}
-                      <span className="text-sky-400">{item.answer}</span>
+                      <span className="text-[var(--accent)]">{item.answer}</span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-400">
-                        Your Answer:{' '}
+                      <span className="text-[var(--text-secondary)]">
+                        Your answer:{' '}
                         <span
                           className={cn(
-                            'font-mono font-bold',
-                            item.correct ? 'text-emerald-400' : 'text-rose-400'
+                            'font-mono font-semibold',
+                            item.correct
+                              ? 'text-[var(--tone-emerald)]'
+                              : 'text-[var(--tone-rose)]'
                           )}
                         >
                           {item.user}
@@ -1404,8 +1448,8 @@ export function SequenceLabPage() {
                       </span>
                     </div>
 
-                    <div className="mt-2.5 border-t border-slate-800/80 pt-2 font-mono text-xs text-sky-300/90">
-                      Logic: {item.explanation}
+                    <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2 font-mono text-xs text-[var(--tone-sky)]">
+                      Rule: {item.explanation}
                     </div>
                   </div>
                 ))

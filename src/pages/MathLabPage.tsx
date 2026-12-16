@@ -38,7 +38,10 @@ import {
 } from '@/lib/storage';
 import { cn } from '@/lib/cn';
 import { Badge, Button, MetricTile, PageHeader, Panel } from '@/components/ui/Primitives';
-import { AdaptiveMathTrainer } from '@/components/math/AdaptiveMathTrainer';
+import {
+  AdaptiveMathTrainer,
+  type AdaptiveTrainerView,
+} from '@/components/math/AdaptiveMathTrainer';
 import type { GameScore } from '@/types';
 
 const CONFIG_STORAGE_KEY = 'math_config_bot_v2';
@@ -172,6 +175,7 @@ export function MathLabPage() {
   const [labMode, setLabMode] = useState<LabMode>(() =>
     readLocalJSON<LabMode>(LAB_MODE_STORAGE_KEY, 'adaptive')
   );
+  const [adaptiveView, setAdaptiveView] = useState<AdaptiveTrainerView>('dashboard');
   const [config, setConfig] = useState<MathConfig>(loadInitialConfig);
   const [scores, setScores] = useState<GameScore[]>([]);
   const [loadingScores, setLoadingScores] = useState(true);
@@ -307,7 +311,7 @@ export function MathLabPage() {
   const startSession = useCallback(() => {
     const ops = getActiveOps(config);
     if (ops.length === 0) {
-      setConfigError('Select at least one arithmetic operation before launching.');
+      setConfigError('Select at least one arithmetic operation before starting.');
       return;
     }
     setConfigError(null);
@@ -449,38 +453,55 @@ export function MathLabPage() {
     }));
   }, [scores]);
 
+  const allowNegativeInput = useMemo(
+    () =>
+      config.add.min1 < 0 ||
+      config.add.max1 < 0 ||
+      config.add.min2 < 0 ||
+      config.add.max2 < 0 ||
+      config.mul.min1 < 0 ||
+      config.mul.max1 < 0 ||
+      config.mul.min2 < 0 ||
+      config.mul.max2 < 0 ||
+      (problem !== null && problem.ans < 0),
+    [config, problem]
+  );
+
   const maxProjected = Math.max(config.duration / 1.5, score, botScore, 1);
   const userPct = Math.min((score / maxProjected) * 100, 100);
   const botPct = Math.min((botScore / maxProjected) * 100, 100);
   const delta = score - botScore;
 
+  const showHeader =
+    (labMode === 'adaptive' && adaptiveView !== 'playing') ||
+    (labMode === 'classic' && view === 'dashboard');
+
   return (
     <div className="mx-auto w-full max-w-7xl">
-      {(labMode === 'adaptive' || view === 'dashboard') && (
+      {showHeader && (
         <PageHeader
           backTo="/"
-          backLabel="Hub"
-          badge="MTH-03 · EXECUTION MATH"
-          badgeTone="sky"
+          backLabel="Overview"
+          badge="Execution Math"
+          badgeTone="accent"
           title="Execution"
           accentWord="Math"
-          accentColor="text-sky-400"
           subtitle={
             labMode === 'adaptive'
-              ? 'Adaptive continuous-level progression (Lv. 1–100) with frozen cognitive-load scoring, log-logistic percentiles & personal weakness targeting.'
-              : 'High-frequency mental arithmetic drill with configurable operand ranges, invisible memory mode, and Bot Race.'
+              ? 'Continuous 5-track mental arithmetic trainer with adaptive difficulty and step-by-step tips.'
+              : 'Timed mental arithmetic drill with custom operand ranges, invisible memory mode, and Bot Race.'
           }
           actions={
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex rounded-lg border border-slate-800 bg-[#080d16] p-1">
+              <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1">
                 <button
                   type="button"
                   onClick={() => setLabMode('adaptive')}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-[38px] text-xs font-medium transition-all cursor-pointer',
                     labMode === 'adaptive'
-                      ? 'bg-sky-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   <Brain className="h-3.5 w-3.5" />
@@ -490,10 +511,10 @@ export function MathLabPage() {
                   type="button"
                   onClick={() => setLabMode('classic')}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer',
+                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-[38px] text-xs font-medium transition-all cursor-pointer',
                     labMode === 'classic'
-                      ? 'bg-sky-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--accent)] text-[var(--accent-fg)] shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   <Bot className="h-3.5 w-3.5" />
@@ -505,18 +526,23 @@ export function MathLabPage() {
                 (user ? (
                   <Badge tone="emerald">
                     <Cloud className="h-3 w-3" />
-                    Cloud Sync
+                    Cloud synced
                   </Badge>
                 ) : (
                   <>
                     <Badge tone="amber">
                       <HardDrive className="h-3 w-3" />
-                      Local Mode
+                      Local mode
                     </Badge>
                     {scores.length > 0 && (
-                      <Button variant="ghost" size="sm" onClick={handleClearLocal}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleClearLocal}
+                        className="min-h-[38px]"
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Reset Local
+                        Reset local
                       </Button>
                     )}
                   </>
@@ -527,687 +553,739 @@ export function MathLabPage() {
       )}
 
       {labMode === 'adaptive' ? (
-        <AdaptiveMathTrainer />
+        <AdaptiveMathTrainer onViewChange={setAdaptiveView} />
       ) : (
         <>
           {view === 'dashboard' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Configuration Panel */}
-            <div className="lg:col-span-5">
-              <Panel accent="sky" className="space-y-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/15 text-sky-400">
-                      <Calculator className="h-4 w-4" />
+              {/* Configuration Panel */}
+              <div className="lg:col-span-5">
+                <Panel accent="sky" className="space-y-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--tone-sky-border)] bg-[var(--tone-sky-soft)] text-[var(--tone-sky)] shrink-0">
+                        <Calculator className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h2 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
+                          Drill configuration
+                        </h2>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          Auto-saved locally · Instant match execution
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="text-sm font-bold tracking-wide text-slate-100">
-                        Drill Configuration
-                      </h2>
-                      <p className="text-[11px] text-slate-500">
-                        Auto-saved locally · Instant match execution
-                      </p>
-                    </div>
-                  </div>
-                  <Badge tone="sky">V2.0</Badge>
-                </div>
-
-                {/* Addition / Subtraction */}
-                <div className="space-y-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-4">
-                  <div className="flex items-center justify-between">
-                    <label className="flex cursor-pointer items-center gap-2.5 select-none">
-                      <input
-                        type="checkbox"
-                        checked={config.add.active}
-                        onChange={(e) => {
-                          setConfigError(null);
-                          setConfig((p) => ({
-                            ...p,
-                            add: { ...p.add, active: e.target.checked },
-                          }));
-                        }}
-                        className="h-4 w-4 rounded border-slate-700 bg-slate-900 accent-sky-500"
-                      />
-                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-200">
-                        Addition
-                      </span>
-                    </label>
-                    <label className="flex cursor-pointer items-center gap-2.5 select-none">
-                      <input
-                        type="checkbox"
-                        checked={config.sub.active}
-                        onChange={(e) => {
-                          setConfigError(null);
-                          setConfig((p) => ({
-                            ...p,
-                            sub: { active: e.target.checked },
-                          }));
-                        }}
-                        className="h-4 w-4 rounded border-slate-700 bg-slate-900 accent-sky-500"
-                      />
-                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-200">
-                        Subtraction
-                      </span>
-                    </label>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-xs text-slate-500">
-                    <input
-                      type="number"
-                      aria-label="Addition first operand min"
-                      value={config.add.min1}
-                      onChange={(e) => handleRangeChange('add', 'min1', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                    <span>to</span>
-                    <input
-                      type="number"
-                      aria-label="Addition first operand max"
-                      value={config.add.max1}
-                      onChange={(e) => handleRangeChange('add', 'max1', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                    <span className="px-1 text-sm font-bold text-slate-400">+</span>
-                    <input
-                      type="number"
-                      aria-label="Addition second operand min"
-                      value={config.add.min2}
-                      onChange={(e) => handleRangeChange('add', 'min2', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                    <span>to</span>
-                    <input
-                      type="number"
-                      aria-label="Addition second operand max"
-                      value={config.add.max2}
-                      onChange={(e) => handleRangeChange('add', 'max2', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Multiplication / Division */}
-                <div className="space-y-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-4">
-                  <div className="flex items-center justify-between">
-                    <label className="flex cursor-pointer items-center gap-2.5 select-none">
-                      <input
-                        type="checkbox"
-                        checked={config.mul.active}
-                        onChange={(e) => {
-                          setConfigError(null);
-                          setConfig((p) => ({
-                            ...p,
-                            mul: { ...p.mul, active: e.target.checked },
-                          }));
-                        }}
-                        className="h-4 w-4 rounded border-slate-700 bg-slate-900 accent-sky-500"
-                      />
-                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-200">
-                        Multiplication
-                      </span>
-                    </label>
-                    <label className="flex cursor-pointer items-center gap-2.5 select-none">
-                      <input
-                        type="checkbox"
-                        checked={config.div.active}
-                        onChange={(e) => {
-                          setConfigError(null);
-                          setConfig((p) => ({
-                            ...p,
-                            div: { active: e.target.checked },
-                          }));
-                        }}
-                        className="h-4 w-4 rounded border-slate-700 bg-slate-900 accent-sky-500"
-                      />
-                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-200">
-                        Division
-                      </span>
-                    </label>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-xs text-slate-500">
-                    <input
-                      type="number"
-                      aria-label="Multiplication first operand min"
-                      value={config.mul.min1}
-                      onChange={(e) => handleRangeChange('mul', 'min1', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                    <span>to</span>
-                    <input
-                      type="number"
-                      aria-label="Multiplication first operand max"
-                      value={config.mul.max1}
-                      onChange={(e) => handleRangeChange('mul', 'max1', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                    <span className="px-1 text-sm font-bold text-slate-400">×</span>
-                    <input
-                      type="number"
-                      aria-label="Multiplication second operand min"
-                      value={config.mul.min2}
-                      onChange={(e) => handleRangeChange('mul', 'min2', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                    <span>to</span>
-                    <input
-                      type="number"
-                      aria-label="Multiplication second operand max"
-                      value={config.mul.max2}
-                      onChange={(e) => handleRangeChange('mul', 'max2', e.target.value)}
-                      className="w-14 rounded-lg border border-slate-700/90 bg-slate-900 px-2 py-1 text-center font-bold text-sky-400 outline-none focus:border-sky-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Duration & Bot Speed */}
-                <div className="space-y-4 rounded-xl border border-slate-800/90 bg-slate-950/60 p-4">
-                  <div>
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                        Session Duration
-                      </span>
-                      <span className="font-mono text-xs font-bold text-sky-400">
-                        {config.duration}s
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={10}
-                      max={300}
-                      step={10}
-                      value={config.duration}
-                      onChange={(e) =>
-                        setConfig((p) => ({ ...p, duration: Number(e.target.value) }))
-                      }
-                      className="terminal-range w-full"
-                    />
                   </div>
 
-                  <div
-                    className={cn(
-                      'transition-opacity',
-                      !config.botRace && 'pointer-events-none opacity-40'
-                    )}
-                  >
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                        Bot Cadence
-                      </span>
-                      <span className="font-mono text-xs font-bold text-rose-400">
-                        {config.botSpeed.toFixed(1)}s / eq
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.5}
-                      max={5.0}
-                      step={0.5}
-                      value={config.botSpeed}
-                      onChange={(e) =>
-                        setConfig((p) => ({ ...p, botSpeed: Number(e.target.value) }))
-                      }
-                      className="terminal-range w-full"
-                    />
-                  </div>
-                </div>
-
-                {/* Modifiers */}
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setConfig((p) => ({ ...p, botRace: !p.botRace }))}
-                    className={cn(
-                      'flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer',
-                      config.botRace
-                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
-                    )}
-                  >
-                    <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em]">
-                      <Bot className="h-4 w-4" />
-                      Bot Race
-                    </span>
-                    <span
-                      className={cn(
-                        'h-2 w-2 rounded-full',
-                        config.botRace ? 'bg-rose-400 shadow-[0_0_8px_#fb7185]' : 'bg-slate-700'
-                      )}
-                    />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setConfig((p) => ({ ...p, invisible: !p.invisible }))}
-                    className={cn(
-                      'flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer',
-                      config.invisible
-                        ? 'border-violet-500/40 bg-violet-500/10 text-violet-300'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
-                    )}
-                  >
-                    <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.1em]">
-                      <EyeOff className="h-4 w-4" />
-                      Invisible
-                    </span>
-                    <span
-                      className={cn(
-                        'h-2 w-2 rounded-full',
-                        config.invisible
-                          ? 'bg-violet-400 shadow-[0_0_8px_#a78bfa]'
-                          : 'bg-slate-700'
-                      )}
-                    />
-                  </button>
-                </div>
-
-                {configError && (
-                  <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300">
-                    <ShieldAlert className="h-4 w-4 shrink-0" />
-                    {configError}
-                  </div>
-                )}
-
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={startSession}
-                  className="w-full py-3.5 text-sm uppercase tracking-[0.14em]"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  Start Session
-                </Button>
-              </Panel>
-            </div>
-
-            {/* KPIs & Telemetry Chart */}
-            <div className="space-y-6 lg:col-span-7">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <MetricTile
-                  label="Personal Best"
-                  value={loadingScores ? '—' : stats.pb}
-                  sublabel="pts"
-                  tone="sky"
-                />
-                <MetricTile
-                  label="Avg Speed"
-                  value={loadingScores ? '—' : stats.avgSpeed.toFixed(2)}
-                  sublabel="s / eq"
-                  tone="violet"
-                />
-                <MetricTile
-                  label="Total Sessions"
-                  value={loadingScores ? '—' : stats.totalSessions}
-                  sublabel="runs"
-                  tone="emerald"
-                />
-              </div>
-
-              <Panel className="flex flex-col">
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-                      <Activity className="h-4 w-4 text-sky-400" />
-                      Performance Telemetry
-                    </h2>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
-                      Score (area) &amp; average solve time (dashed) across last 20 sessions
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.12em]">
-                    <span className="flex items-center gap-1.5 text-sky-400">
-                      <span className="h-2 w-2 rounded-full bg-sky-400" />
-                      Score
-                    </span>
-                    <span className="flex items-center gap-1.5 text-violet-400">
-                      <span className="h-2 w-2 rounded-full bg-violet-400" />
-                      Speed (s/eq)
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-[310px] w-full">
-                  {chartData.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 text-center">
-                      <Zap className="mb-2 h-6 w-6 text-slate-600" />
-                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
-                        No Telemetry Recorded
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Complete a drill session to plot score &amp; execution speed.
-                      </p>
-                    </div>
-                  ) : (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart
-                        data={chartData}
-                        margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
-                      >
-                        <defs>
-                          <linearGradient id="mathScoreGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
-                            <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid
-                          stroke="rgba(148,163,184,0.08)"
-                          strokeDasharray="3 3"
-                          vertical={false}
-                        />
-                        <XAxis
-                          dataKey="idx"
-                          stroke="#475569"
-                          tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          yAxisId="left"
-                          stroke="#38bdf8"
-                          tick={{ fill: '#38bdf8', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                          tickLine={false}
-                          axisLine={false}
-                          allowDecimals={false}
-                        />
-                        <YAxis
-                          yAxisId="right"
-                          orientation="right"
-                          reversed
-                          stroke="#a78bfa"
-                          tick={{ fill: '#a78bfa', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: '#0c121e',
-                            borderColor: '#1e293b',
-                            borderRadius: '0.75rem',
-                            fontSize: '12px',
-                            fontFamily: 'JetBrains Mono, monospace',
+                  {/* Addition / Subtraction */}
+                  <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex cursor-pointer items-center gap-2.5 select-none min-h-[36px]">
+                        <input
+                          type="checkbox"
+                          checked={config.add.active}
+                          onChange={(e) => {
+                            setConfigError(null);
+                            setConfig((p) => ({
+                              ...p,
+                              add: { ...p.add, active: e.target.checked },
+                            }));
                           }}
-                          labelStyle={{ color: '#94a3b8', marginBottom: '4px' }}
-                          formatter={(value: number, name: string) => [
-                            name === 'Speed' ? `${value} s/eq` : `${value} pts`,
-                            name,
-                          ]}
+                          className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
                         />
-                        <Area
-                          yAxisId="left"
-                          type="monotone"
-                          dataKey="score"
-                          name="Score"
-                          stroke="#38bdf8"
-                          strokeWidth={2.5}
-                          fill="url(#mathScoreGrad)"
-                          dot={{ r: 3.5, fill: '#38bdf8', strokeWidth: 0 }}
-                          activeDot={{ r: 5, fill: '#7dd3fc' }}
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                          Addition
+                        </span>
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2.5 select-none min-h-[36px]">
+                        <input
+                          type="checkbox"
+                          checked={config.sub.active}
+                          onChange={(e) => {
+                            setConfigError(null);
+                            setConfig((p) => ({
+                              ...p,
+                              sub: { active: e.target.checked },
+                            }));
+                          }}
+                          className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
                         />
-                        <Line
-                          yAxisId="right"
-                          type="monotone"
-                          dataKey="speed"
-                          name="Speed"
-                          stroke="#a78bfa"
-                          strokeWidth={2}
-                          strokeDasharray="5 5"
-                          dot={{ r: 3, fill: '#a78bfa', strokeWidth: 0 }}
-                          activeDot={{ r: 5, fill: '#c4b5fd' }}
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                          Subtraction
+                        </span>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 font-mono text-xs text-[var(--text-muted)]">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          aria-label="Addition first operand min"
+                          value={config.add.min1}
+                          onChange={(e) => handleRangeChange('add', 'min1', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
                         />
-                      </ComposedChart>
-                    </ResponsiveContainer>
+                        <span className="shrink-0">to</span>
+                        <input
+                          type="number"
+                          aria-label="Addition first operand max"
+                          value={config.add.max1}
+                          onChange={(e) => handleRangeChange('add', 'max1', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-0.5 text-sm font-semibold text-[var(--text-secondary)] shrink-0">
+                          +
+                        </span>
+                        <input
+                          type="number"
+                          aria-label="Addition second operand min"
+                          value={config.add.min2}
+                          onChange={(e) => handleRangeChange('add', 'min2', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                        <span className="shrink-0">to</span>
+                        <input
+                          type="number"
+                          aria-label="Addition second operand max"
+                          value={config.add.max2}
+                          onChange={(e) => handleRangeChange('add', 'max2', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Multiplication / Division */}
+                  <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex cursor-pointer items-center gap-2.5 select-none min-h-[36px]">
+                        <input
+                          type="checkbox"
+                          checked={config.mul.active}
+                          onChange={(e) => {
+                            setConfigError(null);
+                            setConfig((p) => ({
+                              ...p,
+                              mul: { ...p.mul, active: e.target.checked },
+                            }));
+                          }}
+                          className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                        />
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                          Multiplication
+                        </span>
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2.5 select-none min-h-[36px]">
+                        <input
+                          type="checkbox"
+                          checked={config.div.active}
+                          onChange={(e) => {
+                            setConfigError(null);
+                            setConfig((p) => ({
+                              ...p,
+                              div: { active: e.target.checked },
+                            }));
+                          }}
+                          className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
+                        />
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                          Division
+                        </span>
+                      </label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 font-mono text-xs text-[var(--text-muted)]">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="number"
+                          aria-label="Multiplication first operand min"
+                          value={config.mul.min1}
+                          onChange={(e) => handleRangeChange('mul', 'min1', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                        <span className="shrink-0">to</span>
+                        <input
+                          type="number"
+                          aria-label="Multiplication first operand max"
+                          value={config.mul.max1}
+                          onChange={(e) => handleRangeChange('mul', 'max1', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-0.5 text-sm font-semibold text-[var(--text-secondary)] shrink-0">
+                          ×
+                        </span>
+                        <input
+                          type="number"
+                          aria-label="Multiplication second operand min"
+                          value={config.mul.min2}
+                          onChange={(e) => handleRangeChange('mul', 'min2', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                        <span className="shrink-0">to</span>
+                        <input
+                          type="number"
+                          aria-label="Multiplication second operand max"
+                          value={config.mul.max2}
+                          onChange={(e) => handleRangeChange('mul', 'max2', e.target.value)}
+                          className="glass-input min-w-0 flex-1 min-h-[44px] rounded-xl px-2 py-2 text-center text-base sm:text-sm font-semibold text-[var(--tone-sky)]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Duration & Bot Speed */}
+                  <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                    <div>
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-xs font-medium text-[var(--text-secondary)]">
+                          Session duration
+                        </span>
+                        <span className="font-mono text-xs font-semibold text-[var(--tone-sky)]">
+                          {config.duration}s
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={10}
+                        max={300}
+                        step={10}
+                        value={config.duration}
+                        onChange={(e) =>
+                          setConfig((p) => ({ ...p, duration: Number(e.target.value) }))
+                        }
+                        className="terminal-range w-full"
+                      />
+                    </div>
+
+                    <div
+                      className={cn(
+                        'transition-opacity',
+                        !config.botRace && 'pointer-events-none opacity-40'
+                      )}
+                    >
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-xs font-medium text-[var(--text-secondary)]">
+                          Bot cadence
+                        </span>
+                        <span className="font-mono text-xs font-semibold text-[var(--tone-rose)]">
+                          {config.botSpeed.toFixed(1)}s / eq
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.5}
+                        max={5.0}
+                        step={0.5}
+                        value={config.botSpeed}
+                        onChange={(e) =>
+                          setConfig((p) => ({ ...p, botSpeed: Number(e.target.value) }))
+                        }
+                        className="terminal-range w-full"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Modifiers */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setConfig((p) => ({ ...p, botRace: !p.botRace }))}
+                      className={cn(
+                        'min-h-[48px] flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer',
+                        config.botRace
+                          ? 'border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)] text-[var(--tone-rose)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      )}
+                    >
+                      <span className="flex items-center gap-2 text-xs font-medium">
+                        <Bot className="h-4 w-4" />
+                        Bot race
+                      </span>
+                      <span
+                        className={cn(
+                          'h-2.5 w-2.5 rounded-full',
+                          config.botRace ? 'bg-[var(--tone-rose)]' : 'bg-[var(--border-strong)]'
+                        )}
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setConfig((p) => ({ ...p, invisible: !p.invisible }))}
+                      className={cn(
+                        'min-h-[48px] flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer',
+                        config.invisible
+                          ? 'border-[var(--tone-violet-border)] bg-[var(--tone-violet-soft)] text-[var(--tone-violet)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                      )}
+                    >
+                      <span className="flex items-center gap-2 text-xs font-medium">
+                        <EyeOff className="h-4 w-4" />
+                        Invisible
+                      </span>
+                      <span
+                        className={cn(
+                          'h-2.5 w-2.5 rounded-full',
+                          config.invisible
+                            ? 'bg-[var(--tone-violet)]'
+                            : 'bg-[var(--border-strong)]'
+                        )}
+                      />
+                    </button>
+                  </div>
+
+                  {configError && (
+                    <div className="flex items-center gap-2 rounded-xl border border-[var(--tone-rose-border)] bg-[var(--tone-rose-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--tone-rose)]">
+                      <ShieldAlert className="h-4 w-4 shrink-0" />
+                      {configError}
+                    </div>
                   )}
-                </div>
-              </Panel>
-            </div>
-          </div>
-      )}
 
-      {/* Full-Focus Active Drill View */}
-      {view === 'playing' && (
-        <div className="mx-auto max-w-4xl py-4">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-[#0c121e] px-4 py-3">
-            <div className="flex items-center gap-3">
-              <Badge tone="sky">LIVE DRILL</Badge>
-              {config.invisible && (
-                <Badge tone="violet">
-                  <EyeOff className="h-3 w-3" />
-                  Invisible
-                </Badge>
-              )}
-              {config.botRace && (
-                <Badge tone="rose">
-                  <Bot className="h-3 w-3" />
-                  Bot {config.botSpeed.toFixed(1)}s
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="hidden items-center gap-1.5 font-mono text-xs text-slate-400 sm:flex">
-                <Flame className="h-3.5 w-3.5 text-violet-400" />
-                Pace:{' '}
-                <span className="font-bold text-slate-200">
-                  {liveAvgSpeed > 0 ? `${liveAvgSpeed.toFixed(2)}s` : '—'}
-                </span>
-              </div>
-              <Button variant="ghost" size="sm" onClick={abortSession}>
-                <X className="h-4 w-4" />
-                Abort [Esc]
-              </Button>
-            </div>
-          </div>
-
-          <div
-            className={cn(
-              'relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0c121e] p-8 shadow-2xl transition-colors duration-100 sm:p-12',
-              flashCorrect && 'border-emerald-500/60 bg-emerald-950/60'
-            )}
-          >
-            {/* Bot Race Comparison Bar */}
-            {config.botRace && (
-              <div className="mb-8 rounded-xl border border-slate-800/90 bg-slate-950/70 p-4">
-                <div className="mb-3 flex items-center justify-between text-[11px] font-mono">
-                  <span className="font-bold text-slate-400 uppercase tracking-wider">
-                    Head-to-Head Telemetry
-                  </span>
-                  <span
-                    className={cn(
-                      'font-bold',
-                      delta > 0
-                        ? 'text-emerald-400'
-                        : delta < 0
-                          ? 'text-rose-400'
-                          : 'text-slate-400'
-                    )}
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={startSession}
+                    className="w-full min-h-[48px] text-sm"
                   >
-                    {delta > 0 ? `+${delta} AHEAD` : delta < 0 ? `${delta} BEHIND` : 'LEVEL'}
-                  </span>
-                </div>
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 font-mono text-[11px] font-bold text-sky-400">
-                      YOU
-                    </span>
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-sky-500 shadow-[0_0_12px_rgba(56,189,248,0.6)] transition-all duration-200"
-                        style={{ width: `${userPct}%` }}
-                      />
-                    </div>
-                    <span className="w-9 text-right font-mono text-xs font-bold text-sky-300 tabular-nums">
-                      {score}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="w-10 font-mono text-[11px] font-bold text-rose-400">
-                      BOT
-                    </span>
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className="h-full rounded-full bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.6)] transition-all duration-200"
-                        style={{ width: `${botPct}%` }}
-                      />
-                    </div>
-                    <span className="w-9 text-right font-mono text-xs font-bold text-rose-300 tabular-nums">
-                      {botScore}
-                    </span>
-                  </div>
-                </div>
+                    <Play className="h-4 w-4 fill-current" />
+                    Start session
+                  </Button>
+                </Panel>
               </div>
-            )}
 
-            {/* Live Clock & Score */}
-            <div className="mb-10 flex items-center justify-between">
-              <div>
-                <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  <Clock className="h-3.5 w-3.5" />
-                  Clock
-                </span>
-                <div
-                  className={cn(
-                    'mt-1 font-mono text-4xl font-extrabold tabular-nums sm:text-5xl',
-                    timeLeft <= 10 ? 'text-rose-400' : 'text-slate-50'
+              {/* KPIs & Telemetry Chart */}
+              <div className="space-y-6 lg:col-span-7">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
+                  <MetricTile
+                    label="Personal best"
+                    value={loadingScores ? '—' : stats.pb}
+                    sublabel="pts"
+                    tone="sky"
+                  />
+                  <MetricTile
+                    label="Average speed"
+                    value={loadingScores ? '—' : stats.avgSpeed.toFixed(2)}
+                    sublabel="s / eq"
+                    tone="violet"
+                  />
+                  <MetricTile
+                    label="Total sessions"
+                    value={loadingScores ? '—' : stats.totalSessions}
+                    sublabel="runs"
+                    tone="emerald"
+                  />
+                </div>
+
+                <Panel className="flex flex-col">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                        <Activity className="h-4 w-4 text-[var(--accent)]" />
+                        Performance history
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        Score (area) &amp; average solve time (dashed) across last 20 sessions
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs font-medium">
+                      <span className="flex items-center gap-1.5 text-[var(--tone-sky)]">
+                        <span className="h-2 w-2 rounded-full bg-[var(--tone-sky)]" />
+                        Score
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[var(--tone-violet)]">
+                        <span className="h-2 w-2 rounded-full bg-[var(--tone-violet)]" />
+                        Speed (s/eq)
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="h-[310px] w-full">
+                    {chartData.length === 0 ? (
+                      <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-inset)] px-4 text-center">
+                        <Zap className="mb-2 h-6 w-6 text-[var(--text-muted)]" />
+                        <p className="text-xs font-medium text-[var(--text-secondary)]">
+                          No sessions recorded yet
+                        </p>
+                        <p className="mt-1 text-xs text-[var(--text-muted)]">
+                          Complete a drill session to plot score and execution speed.
+                        </p>
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart
+                          data={chartData}
+                          margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
+                        >
+                          <defs>
+                            <linearGradient id="mathScoreGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="var(--tone-sky)" stopOpacity={0.32} />
+                              <stop offset="95%" stopColor="var(--tone-sky)" stopOpacity={0.0} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid
+                            stroke="var(--border-subtle)"
+                            strokeDasharray="3 3"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="idx"
+                            stroke="var(--border-strong)"
+                            tick={{ fill: 'var(--text-muted)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <YAxis
+                            yAxisId="left"
+                            stroke="var(--tone-sky)"
+                            tick={{ fill: 'var(--tone-sky)', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                            tickLine={false}
+                            axisLine={false}
+                            allowDecimals={false}
+                          />
+                          <YAxis
+                            yAxisId="right"
+                            orientation="right"
+                            reversed
+                            stroke="var(--tone-violet)"
+                            tick={{
+                              fill: 'var(--tone-violet)',
+                              fontSize: 11,
+                              fontFamily: 'JetBrains Mono',
+                            }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: 'var(--bg-elevated)',
+                              borderColor: 'var(--border-strong)',
+                              borderRadius: '0.75rem',
+                              color: 'var(--text-primary)',
+                              fontSize: '12px',
+                              fontFamily: 'JetBrains Mono, monospace',
+                              boxShadow: 'var(--glass-shadow-elevated)',
+                            }}
+                            labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
+                            formatter={(value: number, name: string) => [
+                              name === 'Speed' ? `${value} s/eq` : `${value} pts`,
+                              name,
+                            ]}
+                          />
+                          <Area
+                            yAxisId="left"
+                            type="monotone"
+                            dataKey="score"
+                            name="Score"
+                            stroke="var(--tone-sky)"
+                            strokeWidth={2.5}
+                            fill="url(#mathScoreGrad)"
+                            dot={{ r: 3.5, fill: 'var(--tone-sky)', strokeWidth: 0 }}
+                            activeDot={{ r: 5, fill: 'var(--tone-sky)' }}
+                          />
+                          <Line
+                            yAxisId="right"
+                            type="monotone"
+                            dataKey="speed"
+                            name="Speed"
+                            stroke="var(--tone-violet)"
+                            strokeWidth={2}
+                            strokeDasharray="5 5"
+                            dot={{ r: 3, fill: 'var(--tone-violet)', strokeWidth: 0 }}
+                            activeDot={{ r: 5, fill: 'var(--tone-violet)' }}
+                          />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </Panel>
+              </div>
+            </div>
+          )}
+
+          {/* Full-Focus Active Drill View */}
+          {view === 'playing' && (
+            <div className="mx-auto max-w-4xl py-2 sm:py-4">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl glass-surface px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Badge tone="sky">Live drill</Badge>
+                  {config.invisible && (
+                    <Badge tone="violet">
+                      <EyeOff className="h-3 w-3" />
+                      Invisible
+                    </Badge>
                   )}
-                >
-                  {timeLeft}s
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  Score
-                </span>
-                <div className="mt-1 font-mono text-4xl font-extrabold text-sky-400 tabular-nums sm:text-5xl">
-                  {score}
-                </div>
-              </div>
-            </div>
-
-            {/* Equation */}
-            <div className="py-8 text-center sm:py-12">
-              <div
-                className={cn(
-                  'select-none font-mono text-6xl font-extrabold tracking-tight text-slate-50 tabular-nums transition-opacity duration-300 sm:text-8xl',
-                  isFaded ? 'opacity-0' : 'opacity-100'
-                )}
-              >
-                {problem?.eq ?? '—'}
-              </div>
-            </div>
-
-            {/* Auto-submit numeric input */}
-            <div className="mx-auto max-w-sm">
-              <input
-                ref={inputRef}
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                autoFocus
-                placeholder="?"
-                value={answerInput}
-                onChange={(e) => handleAnswerChange(e.target.value)}
-                className="w-full border-b-2 border-slate-700 bg-transparent py-3 text-center font-mono text-5xl font-bold text-sky-400 placeholder-slate-800 outline-none transition-colors focus:border-sky-400 sm:text-6xl"
-              />
-              <p className="mt-3 text-center font-mono text-[11px] text-slate-500">
-                Auto-advances on exact match · Press Esc to abort
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Session Summary View */}
-      {view === 'summary' && summary && (
-        <div className="mx-auto max-w-4xl py-4">
-          <Panel accent={summary.isNewPb ? 'emerald' : 'sky'} className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/80 pb-5">
-              <div>
-                <div className="mb-2 flex items-center gap-2">
-                  <Badge tone="sky">SESSION COMPLETE</Badge>
-                  {summary.isNewPb && (
-                    <Badge tone="emerald">
-                      <Trophy className="h-3 w-3" />
-                      New Personal Best
+                  {config.botRace && (
+                    <Badge tone="rose">
+                      <Bot className="h-3 w-3" />
+                      Bot {config.botSpeed.toFixed(1)}s
                     </Badge>
                   )}
                 </div>
-                <h2 className="text-2xl font-extrabold tracking-tight text-slate-50">
-                  {summary.botRace
-                    ? summary.score > summary.botScore
-                      ? 'Victory — You Beat the Bot'
-                      : summary.score < summary.botScore
-                        ? 'Defeat — The Bot Outpaced You'
-                        : 'Dead Heat — Draw Against Bot'
-                    : 'Execution Drill Summary'}
-                </h2>
-                <p className="mt-1 text-xs text-slate-400">
-                  {summary.duration}s session · Saved to{' '}
-                  {user ? 'Cloud Sync' : 'Local Storage'}
-                </p>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Button variant="secondary" onClick={() => setView('dashboard')}>
-                  Dashboard
-                </Button>
-                <Button variant="primary" onClick={startSession}>
-                  <RotateCcw className="h-4 w-4" />
-                  Run Again
-                </Button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              <MetricTile label="Final Score" value={summary.score} sublabel="solved" tone="sky" />
-              <MetricTile
-                label="Avg Execution"
-                value={summary.avgSpeed.toFixed(2)}
-                sublabel="s / eq"
-                tone="violet"
-              />
-              <MetricTile
-                label="Bot Score"
-                value={summary.botRace ? summary.botScore : 'N/A'}
-                sublabel={summary.botRace ? `${config.botSpeed.toFixed(1)}s/eq` : 'solo'}
-                tone={
-                  !summary.botRace
-                    ? 'default'
-                    : summary.score >= summary.botScore
-                      ? 'emerald'
-                      : 'rose'
-                }
-              />
-            </div>
-
-            {summary.history.length > 0 && (
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                    Equation Split Log ({summary.history.length})
-                  </h3>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    Fastest:{' '}
-                    {Math.min(...summary.history.map((h) => h.time)).toFixed(2)}s
-                  </span>
+                <div className="flex items-center gap-4">
+                  <div className="hidden items-center gap-1.5 font-mono text-xs text-[var(--text-secondary)] sm:flex">
+                    <Flame className="h-3.5 w-3.5 text-[var(--tone-violet)]" />
+                    Pace:{' '}
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {liveAvgSpeed > 0 ? `${liveAvgSpeed.toFixed(2)}s` : '—'}
+                    </span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={abortSession}
+                    className="min-h-[40px]"
+                  >
+                    <X className="h-4 w-4" />
+                    Abort <span className="hidden sm:inline">[Esc]</span>
+                  </Button>
                 </div>
-                <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {summary.history.map((item, index) => (
-                    <div
-                      key={`${item.eq}-${index}`}
-                      className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5 font-mono text-xs"
-                    >
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                        <span className="text-slate-300">
-                          {item.eq} ={' '}
-                          <span className="font-bold text-sky-400">{item.answer}</span>
+              </div>
+
+              <div
+                className={cn(
+                  'relative overflow-hidden rounded-2xl glass-elevated p-6 transition-colors duration-100 sm:p-12',
+                  flashCorrect &&
+                    'border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)]'
+                )}
+              >
+                {/* Bot Race Comparison Bar */}
+                {config.botRace && (
+                  <div className="mb-6 sm:mb-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                    <div className="mb-3 flex items-center justify-between text-xs font-mono">
+                      <span className="font-semibold text-[var(--text-secondary)]">
+                        Head-to-head race
+                      </span>
+                      <span
+                        className={cn(
+                          'font-semibold',
+                          delta > 0
+                            ? 'text-[var(--tone-emerald)]'
+                            : delta < 0
+                              ? 'text-[var(--tone-rose)]'
+                              : 'text-[var(--text-muted)]'
+                        )}
+                      >
+                        {delta > 0 ? `+${delta} ahead` : delta < 0 ? `${delta} behind` : 'Even'}
+                      </span>
+                    </div>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <span className="w-10 font-mono text-xs font-semibold text-[var(--tone-sky)]">
+                          You
+                        </span>
+                        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--bg-surface)]">
+                          <div
+                            className="h-full rounded-full bg-[var(--tone-sky)] transition-all duration-200"
+                            style={{ width: `${userPct}%` }}
+                          />
+                        </div>
+                        <span className="w-9 text-right font-mono text-xs font-semibold text-[var(--tone-sky)] tabular-nums">
+                          {score}
                         </span>
                       </div>
-                      <span className="text-slate-500">{item.time.toFixed(2)}s</span>
+                      <div className="flex items-center gap-3">
+                        <span className="w-10 font-mono text-xs font-semibold text-[var(--tone-rose)]">
+                          Bot
+                        </span>
+                        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--bg-surface)]">
+                          <div
+                            className="h-full rounded-full bg-[var(--tone-rose)] transition-all duration-200"
+                            style={{ width: `${botPct}%` }}
+                          />
+                        </div>
+                        <span className="w-9 text-right font-mono text-xs font-semibold text-[var(--tone-rose)] tabular-nums">
+                          {botScore}
+                        </span>
+                      </div>
                     </div>
-                  ))}
+                  </div>
+                )}
+
+                {/* Live Clock & Score */}
+                <div className="mb-6 sm:mb-10 flex items-center justify-between">
+                  <div>
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
+                      <Clock className="h-3.5 w-3.5" />
+                      Clock
+                    </span>
+                    <div
+                      className={cn(
+                        'mt-1 font-mono text-3xl font-bold tabular-nums sm:text-5xl',
+                        timeLeft <= 10 ? 'text-[var(--tone-rose)]' : 'text-[var(--text-primary)]'
+                      )}
+                    >
+                      {timeLeft}s
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-xs font-medium text-[var(--text-muted)]">Score</span>
+                    <div className="mt-1 font-mono text-3xl font-bold text-[var(--accent)] tabular-nums sm:text-5xl">
+                      {score}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Equation */}
+                <div className="py-6 text-center sm:py-12">
+                  <div
+                    className={cn(
+                      'select-none font-mono text-5xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums transition-opacity duration-300 sm:text-8xl',
+                      isFaded ? 'opacity-0' : 'opacity-100'
+                    )}
+                  >
+                    {problem?.eq ?? '—'}
+                  </div>
+                </div>
+
+                {/* Auto-submit numeric input */}
+                <div className="mx-auto max-w-sm">
+                  <div className="flex items-center gap-2">
+                    {allowNegativeInput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = answerInput.startsWith('-')
+                            ? answerInput.slice(1)
+                            : `-${answerInput}`;
+                          handleAnswerChange(next);
+                          inputRef.current?.focus();
+                        }}
+                        aria-label="Toggle negative sign"
+                        className="glass-pill min-h-[48px] min-w-[48px] rounded-xl font-mono text-xl font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 cursor-pointer shrink-0"
+                      >
+                        ±
+                      </button>
+                    )}
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      inputMode={allowNegativeInput ? 'text' : 'numeric'}
+                      autoComplete="off"
+                      autoFocus
+                      placeholder="?"
+                      value={answerInput}
+                      onChange={(e) => handleAnswerChange(e.target.value)}
+                      className="w-full border-b-2 border-[var(--border-strong)] bg-transparent py-2.5 text-center font-mono text-4xl font-bold text-[var(--accent)] placeholder:text-[var(--text-muted)] outline-none transition-colors focus:border-[var(--accent)] sm:text-6xl"
+                    />
+                  </div>
+                  <p className="mt-3 text-center font-mono text-xs text-[var(--text-muted)]">
+                    Auto-advances on exact match ·{' '}
+                    <span className="hidden sm:inline">Press Esc to abort</span>
+                    <span className="sm:hidden">Tap Abort above to exit</span>
+                  </p>
                 </div>
               </div>
-            )}
-          </Panel>
-        </div>
-      )}
+            </div>
+          )}
+
+          {/* Session Summary View */}
+          {view === 'summary' && summary && (
+            <div className="mx-auto max-w-4xl py-2 sm:py-4">
+              <Panel accent={summary.isNewPb ? 'emerald' : 'sky'} className="space-y-6">
+                <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+                  <div>
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <Badge tone="sky">Session complete</Badge>
+                      {summary.isNewPb && (
+                        <Badge tone="emerald">
+                          <Trophy className="h-3 w-3" />
+                          New personal best
+                        </Badge>
+                      )}
+                    </div>
+                    <h2 className="font-editorial text-2xl sm:text-3xl font-medium tracking-tight text-[var(--text-primary)]">
+                      {summary.botRace
+                        ? summary.score > summary.botScore
+                          ? 'Victory — you beat the bot'
+                          : summary.score < summary.botScore
+                            ? 'The bot outpaced you'
+                            : 'Dead heat — draw against bot'
+                        : 'Execution drill summary'}
+                    </h2>
+                    <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)]">
+                      {summary.duration}s session · Saved to{' '}
+                      {user ? 'Cloud Sync' : 'Local Storage'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Button
+                      variant="secondary"
+                      size="lg"
+                      onClick={() => setView('dashboard')}
+                      className="min-h-[44px]"
+                    >
+                      Dashboard
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      onClick={startSession}
+                      className="min-h-[44px]"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Run again
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
+                  <MetricTile label="Final score" value={summary.score} sublabel="solved" tone="sky" />
+                  <MetricTile
+                    label="Average execution"
+                    value={summary.avgSpeed.toFixed(2)}
+                    sublabel="s / eq"
+                    tone="violet"
+                  />
+                  <MetricTile
+                    label="Bot score"
+                    value={summary.botRace ? summary.botScore : 'N/A'}
+                    sublabel={summary.botRace ? `${config.botSpeed.toFixed(1)}s/eq` : 'solo'}
+                    tone={
+                      !summary.botRace
+                        ? 'default'
+                        : summary.score >= summary.botScore
+                          ? 'emerald'
+                          : 'rose'
+                    }
+                  />
+                </div>
+
+                {summary.history.length > 0 && (
+                  <div>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
+                        Equation split log ({summary.history.length})
+                      </h3>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
+                        Fastest: {Math.min(...summary.history.map((h) => h.time)).toFixed(2)}s
+                      </span>
+                    </div>
+                    <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                      {summary.history.map((item, index) => (
+                        <div
+                          key={`${item.eq}-${index}`}
+                          className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3.5 py-2.5 font-mono text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--tone-emerald)] shrink-0" />
+                            <span className="text-[var(--text-secondary)]">
+                              {item.eq} ={' '}
+                              <span className="font-semibold text-[var(--accent)]">
+                                {item.answer}
+                              </span>
+                            </span>
+                          </div>
+                          <span className="text-[var(--text-muted)]">{item.time.toFixed(2)}s</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </Panel>
+            </div>
+          )}
         </>
       )}
     </div>

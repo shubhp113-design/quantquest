@@ -57,48 +57,47 @@ const ACCENT_THEME: Record<
     iconBox: string;
     bar: string;
     leftBorder: string;
-    button: string;
-    panelAccent: 'sky' | 'cyan' | 'rose' | 'emerald' | 'amber';
+    panelAccent: 'sky' | 'violet' | 'rose' | 'emerald' | 'amber';
   }
 > = {
   sky: {
-    text: 'text-sky-400',
-    iconBox: 'bg-sky-500/15 border-sky-500/30 text-sky-400',
-    bar: 'bg-sky-500',
-    leftBorder: 'bg-sky-500',
-    button: 'bg-sky-600 hover:bg-sky-500 border-sky-500/50 shadow-sky-950/50',
+    text: 'text-[var(--tone-sky)]',
+    iconBox:
+      'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]',
+    bar: 'bg-[var(--tone-sky)]',
+    leftBorder: 'bg-[var(--tone-sky)]',
     panelAccent: 'sky',
   },
   cyan: {
-    text: 'text-cyan-400',
-    iconBox: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
-    bar: 'bg-cyan-500',
-    leftBorder: 'bg-cyan-500',
-    button: 'bg-cyan-600 hover:bg-cyan-500 border-cyan-500/50 shadow-cyan-950/50',
-    panelAccent: 'cyan',
+    text: 'text-[var(--tone-violet)]',
+    iconBox:
+      'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)] text-[var(--tone-violet)]',
+    bar: 'bg-[var(--tone-violet)]',
+    leftBorder: 'bg-[var(--tone-violet)]',
+    panelAccent: 'violet',
   },
   rose: {
-    text: 'text-rose-400',
-    iconBox: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-    bar: 'bg-rose-500',
-    leftBorder: 'bg-rose-500',
-    button: 'bg-rose-600 hover:bg-rose-500 border-rose-500/50 shadow-rose-950/50',
+    text: 'text-[var(--tone-rose)]',
+    iconBox:
+      'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]',
+    bar: 'bg-[var(--tone-rose)]',
+    leftBorder: 'bg-[var(--tone-rose)]',
     panelAccent: 'rose',
   },
   emerald: {
-    text: 'text-emerald-400',
-    iconBox: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-    bar: 'bg-emerald-500',
-    leftBorder: 'bg-emerald-500',
-    button: 'bg-emerald-600 hover:bg-emerald-500 border-emerald-500/50 shadow-emerald-950/50',
+    text: 'text-[var(--tone-emerald)]',
+    iconBox:
+      'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)]',
+    bar: 'bg-[var(--tone-emerald)]',
+    leftBorder: 'bg-[var(--tone-emerald)]',
     panelAccent: 'emerald',
   },
   amber: {
-    text: 'text-amber-400',
-    iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-    bar: 'bg-amber-500',
-    leftBorder: 'bg-amber-500',
-    button: 'bg-amber-600 hover:bg-amber-500 border-amber-500/50 shadow-amber-950/50',
+    text: 'text-[var(--tone-amber)]',
+    iconBox:
+      'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]',
+    bar: 'bg-[var(--tone-amber)]',
+    leftBorder: 'bg-[var(--tone-amber)]',
     panelAccent: 'amber',
   },
 };
@@ -432,13 +431,16 @@ export function FirmQuizPage() {
     return (
       <div className="max-w-2xl mx-auto py-12">
         <Panel accent="rose" className="text-center py-10">
-          <AlertCircle className="w-10 h-10 text-rose-400 mx-auto mb-4" />
-          <h1 className="text-xl font-bold text-slate-100 mb-2">Assessment Track Not Found</h1>
-          <p className="text-xs text-slate-400 mb-6">
-            The track identifier <code className="font-mono text-rose-300">{firmId}</code> does not match any active company track.
+          <AlertCircle className="w-10 h-10 text-[var(--tone-rose)] mx-auto mb-4" />
+          <h1 className="font-editorial text-2xl font-medium text-[var(--text-primary)] mb-2">
+            Assessment track not found
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mb-6">
+            The track identifier <code className="font-mono text-[var(--tone-rose)]">{firmId}</code>{' '}
+            does not match any active company track.
           </p>
           <Link to="/tracks">
-            <Button variant="primary">
+            <Button variant="primary" size="lg">
               <ArrowLeft className="w-4 h-4" />
               Return to Company Tracks
             </Button>
@@ -459,10 +461,10 @@ export function FirmQuizPage() {
   return (
     <div className="max-w-4xl mx-auto">
       <PageHeader
-        title={track.name.toUpperCase()}
+        title={track.name}
         accentColor={theme.text}
-        subtitle={`${track.focus} • ${track.format === 'mcq' ? 'Multiple Choice Assessment' : 'Open Response Assessment'}`}
-        badge={track.format === 'mcq' ? 'MCQ' : 'OPEN RESPONSE'}
+        subtitle={`${track.focus} · ${track.format === 'mcq' ? 'Multiple choice assessment' : 'Open response assessment'}`}
+        badge={track.format === 'mcq' ? 'MCQ' : 'Open response'}
         badgeTone={track.format === 'mcq' ? 'sky' : 'emerald'}
         backTo="/tracks"
         backLabel="Company Tracks"
@@ -471,11 +473,12 @@ export function FirmQuizPage() {
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="md"
               onClick={() => setPhase('setup')}
+              className="min-h-[44px]"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Abort to Setup
+              <SlidersHorizontal className="w-4 h-4" />
+              Change setup
             </Button>
           ) : undefined
         }
@@ -486,11 +489,11 @@ export function FirmQuizPage() {
         <Panel accent={theme.panelAccent} className="py-20 flex flex-col items-center justify-center gap-4">
           <Loader2 className={cn('w-8 h-8 animate-spin', theme.text)} />
           <div className="text-center">
-            <div className="text-xs font-mono font-bold uppercase tracking-[0.16em] text-slate-200">
-              Loading {track.name} Dataset
+            <div className="text-sm font-medium text-[var(--text-primary)]">
+              Loading {track.name} dataset
             </div>
-            <div className="text-[11px] font-mono text-slate-500 mt-1">
-              Streaming {track.questionCount.toLocaleString()} problems...
+            <div className="text-xs font-mono text-[var(--text-muted)] mt-1">
+              Preparing {track.questionCount.toLocaleString()} problems...
             </div>
           </div>
         </Panel>
@@ -499,51 +502,55 @@ export function FirmQuizPage() {
       {/* Load Error */}
       {!loadingPool && loadError && (
         <Panel accent="rose" className="text-center py-12">
-          <AlertCircle className="w-9 h-9 text-rose-400 mx-auto mb-3" />
-          <h2 className="text-lg font-bold text-slate-100 mb-1">Dataset Load Failed</h2>
-          <p className="text-xs font-mono text-rose-300/90 mb-5">{loadError}</p>
-          <Button type="button" variant="primary" onClick={() => void fetchPool(track.id)}>
+          <AlertCircle className="w-9 h-9 text-[var(--tone-rose)] mx-auto mb-3" />
+          <h2 className="font-editorial text-xl font-medium text-[var(--text-primary)] mb-1">
+            Dataset load failed
+          </h2>
+          <p className="text-xs font-mono text-[var(--tone-rose)] mb-5">{loadError}</p>
+          <Button type="button" variant="primary" size="lg" onClick={() => void fetchPool(track.id)}>
             <RotateCcw className="w-4 h-4" />
-            Retry Load
+            Retry load
           </Button>
         </Panel>
       )}
 
       {/* PHASE 1: SETUP SCREEN */}
       {!loadingPool && !loadError && phase === 'setup' && (
-        <Panel accent={theme.panelAccent} className="p-6 sm:p-10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-7 border-b border-slate-800/80">
+        <Panel accent={theme.panelAccent} className="p-5 sm:p-8 lg:p-10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-7 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-4">
               <div
                 className={cn(
-                  'w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0',
+                  'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center shrink-0',
                   theme.iconBox
                 )}
               >
-                <Icon className="w-7 h-7" />
+                <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
               <div>
-                <h2 className="text-xl font-extrabold text-slate-50 tracking-tight">
-                  Initialize Assessment
+                <h2 className="font-editorial text-xl sm:text-2xl font-medium text-[var(--text-primary)] tracking-tight">
+                  Configure assessment
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Configure session length, timing, and sampling order from{' '}
-                  <span className="font-mono text-slate-200">{pool.length.toLocaleString()}</span>{' '}
-                  loaded problems.
+                <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
+                  Choose length, timer, and order from{' '}
+                  <span className="font-mono font-medium text-[var(--text-primary)]">
+                    {pool.length.toLocaleString()}
+                  </span>{' '}
+                  problems.
                 </p>
               </div>
             </div>
 
             {bestRecord && (
-              <div className="rounded-xl bg-[#070b13] border border-slate-800 px-4 py-2.5 flex items-center gap-3 shrink-0">
-                <Trophy className="w-4 h-4 text-amber-400" />
+              <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-4 py-2.5 flex items-center gap-3 shrink-0 self-start sm:self-center">
+                <Trophy className="w-4 h-4 text-[var(--tone-amber)]" />
                 <div>
-                  <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                    Personal Best
+                  <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                    Personal best
                   </div>
-                  <div className={cn('font-mono text-base font-bold', theme.text)}>
+                  <div className={cn('font-mono text-base font-semibold', theme.text)}>
                     {bestRecord.bestAccuracy}%{' '}
-                    <span className="text-[10px] font-normal text-slate-500">
+                    <span className="text-xs font-normal text-[var(--text-muted)]">
                       ({bestRecord.attempts} {bestRecord.attempts === 1 ? 'run' : 'runs'})
                     </span>
                   </div>
@@ -558,15 +565,15 @@ export function FirmQuizPage() {
               <div>
                 <label
                   htmlFor="quiz-volume-slider"
-                  className="text-xs font-mono font-bold uppercase tracking-[0.15em] text-slate-400"
+                  className="text-sm font-medium text-[var(--text-primary)]"
                 >
-                  Question Volume
+                  Question count
                 </label>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Select between 1 and {maxVolume} problems for this run
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Select between 1 and {maxVolume} problems for this round
                 </p>
               </div>
-              <span className={cn('font-mono text-4xl font-black tabular-nums', theme.text)}>
+              <span className={cn('font-mono text-3xl sm:text-4xl font-bold tabular-nums', theme.text)}>
                 {clampedVolume}
               </span>
             </div>
@@ -578,11 +585,11 @@ export function FirmQuizPage() {
               max={maxVolume}
               value={clampedVolume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              className="terminal-range w-full mb-3"
+              className="terminal-range w-full mb-4"
             />
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
                 {[5, 10, 20, 35, 50]
                   .filter((n) => n <= maxVolume)
                   .map((preset) => (
@@ -591,17 +598,17 @@ export function FirmQuizPage() {
                       type="button"
                       onClick={() => setVolume(preset)}
                       className={cn(
-                        'px-2.5 py-1 rounded-md font-mono text-[11px] font-semibold border transition-colors cursor-pointer',
+                        'min-h-[44px] px-3.5 py-2 rounded-xl font-mono text-xs font-medium border transition-all cursor-pointer',
                         clampedVolume === preset
-                          ? 'bg-slate-800 border-slate-500 text-slate-100'
-                          : 'bg-[#070b13] border-slate-800 text-slate-500 hover:text-slate-300'
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                          : 'glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
                       )}
                     >
                       {preset} Qs
                     </button>
                   ))}
               </div>
-              <span className="font-mono text-[10px] uppercase text-slate-600">
+              <span className="font-mono text-xs text-[var(--text-muted)]">
                 Max {maxVolume}
               </span>
             </div>
@@ -613,25 +620,28 @@ export function FirmQuizPage() {
               type="button"
               onClick={() => setTimerEnabled((t) => !t)}
               className={cn(
-                'rounded-xl border p-4 text-left flex items-center justify-between gap-3 transition-all cursor-pointer',
+                'min-h-[56px] rounded-xl border p-4 text-left flex items-center justify-between gap-3 transition-all cursor-pointer',
                 timerEnabled
-                  ? 'bg-sky-500/10 border-sky-500/40'
-                  : 'bg-[#070b13] border-slate-800 hover:border-slate-700'
+                  ? 'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)]'
+                  : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
               )}
             >
               <div className="flex items-center gap-3">
                 <Clock
-                  className={cn('w-4 h-4', timerEnabled ? 'text-sky-400' : 'text-slate-500')}
+                  className={cn(
+                    'w-4 h-4 shrink-0',
+                    timerEnabled ? 'text-[var(--tone-sky)]' : 'text-[var(--text-muted)]'
+                  )}
                 />
                 <div>
-                  <div className="text-xs font-bold text-slate-200">Session Timer</div>
-                  <div className="text-[11px] text-slate-500">
-                    Track elapsed time &amp; avg pace
+                  <div className="text-sm font-medium text-[var(--text-primary)]">Session timer</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    Track elapsed time &amp; pace
                   </div>
                 </div>
               </div>
               <Badge tone={timerEnabled ? 'sky' : 'neutral'}>
-                {timerEnabled ? 'ON' : 'OFF'}
+                {timerEnabled ? 'On' : 'Off'}
               </Badge>
             </button>
 
@@ -639,40 +649,41 @@ export function FirmQuizPage() {
               type="button"
               onClick={() => setShuffleEnabled((s) => !s)}
               className={cn(
-                'rounded-xl border p-4 text-left flex items-center justify-between gap-3 transition-all cursor-pointer',
+                'min-h-[56px] rounded-xl border p-4 text-left flex items-center justify-between gap-3 transition-all cursor-pointer',
                 shuffleEnabled
-                  ? 'bg-violet-500/10 border-violet-500/40'
-                  : 'bg-[#070b13] border-slate-800 hover:border-slate-700'
+                  ? 'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)]'
+                  : 'bg-[var(--bg-inset)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
               )}
             >
               <div className="flex items-center gap-3">
                 <Shuffle
                   className={cn(
-                    'w-4 h-4',
-                    shuffleEnabled ? 'text-violet-400' : 'text-slate-500'
+                    'w-4 h-4 shrink-0',
+                    shuffleEnabled ? 'text-[var(--tone-violet)]' : 'text-[var(--text-muted)]'
                   )}
                 />
                 <div>
-                  <div className="text-xs font-bold text-slate-200">Shuffle Pool</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-sm font-medium text-[var(--text-primary)]">Shuffle pool</div>
+                  <div className="text-xs text-[var(--text-muted)]">
                     Randomize question selection
                   </div>
                 </div>
               </div>
               <Badge tone={shuffleEnabled ? 'violet' : 'neutral'}>
-                {shuffleEnabled ? 'ON' : 'OFF'}
+                {shuffleEnabled ? 'On' : 'Off'}
               </Badge>
             </button>
           </div>
 
           <Button
             type="button"
+            variant="primary"
             size="lg"
             onClick={() => startQuiz()}
-            className={cn('w-full py-3.5 uppercase tracking-[0.16em] text-xs', theme.button)}
+            className="w-full min-h-[48px] text-sm"
           >
-            <Play className="w-4 h-4" />
-            Begin Sequence ({clampedVolume} {clampedVolume === 1 ? 'Question' : 'Questions'})
+            <Play className="w-4 h-4 fill-current" />
+            Start quiz ({clampedVolume} {clampedVolume === 1 ? 'question' : 'questions'})
           </Button>
         </Panel>
       )}
@@ -681,30 +692,30 @@ export function FirmQuizPage() {
       {!loadingPool && !loadError && phase === 'active' && currentQuestion && (
         <div className="space-y-5">
           {/* Progress HUD */}
-          <div className="rounded-xl bg-[#0c121e] border border-slate-800/90 p-4">
+          <div className="rounded-2xl glass-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono mb-2.5">
-              <span className="font-bold uppercase tracking-[0.14em] text-slate-300">
+              <span className="font-semibold text-[var(--text-primary)]">
                 Question {currentIdx + 1}{' '}
-                <span className="text-slate-500">of {round.length}</span>
+                <span className="text-[var(--text-muted)] font-normal">of {round.length}</span>
               </span>
 
               <div className="flex items-center gap-4">
                 {timerEnabled && (
-                  <span className="inline-flex items-center gap-1.5 text-slate-400">
-                    <Clock className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                    <Clock className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                     {formatDuration(elapsedSeconds)}
                   </span>
                 )}
-                <span className={cn('font-bold', theme.text)}>
+                <span className={cn('font-semibold', theme.text)}>
                   Score: {liveScore}
-                  <span className="text-slate-500 font-normal">/{records.length}</span>
+                  <span className="text-[var(--text-muted)] font-normal">/{records.length}</span>
                 </span>
               </div>
             </div>
 
-            <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[var(--bg-inset)] overflow-hidden">
               <div
-                className={cn('h-full transition-all duration-300', theme.bar)}
+                className={cn('h-full transition-all duration-300 rounded-full', theme.bar)}
                 style={{
                   width: `${((currentIdx + (isAnswered ? 1 : 0)) / round.length) * 100}%`,
                 }}
@@ -713,28 +724,30 @@ export function FirmQuizPage() {
           </div>
 
           {/* Question Card */}
-          <Panel className="relative overflow-hidden p-6 sm:p-8">
+          <Panel className="relative overflow-hidden p-5 sm:p-8">
             <div className={cn('absolute top-0 left-0 w-1 h-full', theme.leftBorder)} />
 
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <span className="text-xs font-mono text-[var(--text-muted)]">
                 Problem #{currentQuestion.id + 1}
               </span>
               {isMcq ? (
-                <span className="text-[10px] font-mono text-slate-600 hidden sm:inline">
+                <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline">
                   Press A–{String.fromCharCode(64 + (currentQuestion.options?.length ?? 4))} to answer
                 </span>
               ) : (
-                <span className="text-[10px] font-mono text-slate-600 hidden sm:inline">
+                <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline">
                   Press Enter to submit
                 </span>
               )}
             </div>
 
-            <MathContent
-              content={currentQuestion.question}
-              className="text-base sm:text-lg leading-relaxed text-slate-100 mb-7"
-            />
+            <div className="overflow-x-auto mb-6 sm:mb-7">
+              <MathContent
+                content={currentQuestion.question}
+                className="text-base sm:text-lg leading-relaxed text-[var(--text-primary)]"
+              />
+            </div>
 
             {/* MCQ Options */}
             {isMcq && currentQuestion.options ? (
@@ -744,20 +757,24 @@ export function FirmQuizPage() {
                   const isSelected = selectedOptionIdx === idx;
 
                   let cardClass =
-                    'bg-[#090f1a] border-slate-800/90 text-slate-200 hover:border-slate-600 hover:bg-[#111a2b]';
-                  let letterClass = 'bg-slate-800/90 text-slate-400 border-slate-700';
+                    'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]';
+                  let letterClass =
+                    'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]';
 
                   if (isAnswered) {
                     if (isCorrectOption) {
                       cardClass =
-                        'bg-emerald-500/12 border-emerald-500/70 text-emerald-100';
+                        'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--text-primary)]';
                       letterClass =
-                        'bg-emerald-500 text-slate-950 border-emerald-400';
+                        'bg-[var(--tone-emerald)] text-[var(--bg-canvas)] border-transparent';
                     } else if (isSelected) {
-                      cardClass = 'bg-rose-500/12 border-rose-500/70 text-rose-100';
-                      letterClass = 'bg-rose-500 text-white border-rose-400';
+                      cardClass =
+                        'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--text-primary)]';
+                      letterClass =
+                        'bg-[var(--tone-rose)] text-[var(--bg-canvas)] border-transparent';
                     } else {
-                      cardClass = 'bg-[#090f1a]/60 border-slate-800/60 text-slate-500 opacity-65';
+                      cardClass =
+                        'bg-[var(--bg-inset)] border-[var(--border-subtle)] text-[var(--text-muted)] opacity-60';
                     }
                   }
 
@@ -768,7 +785,7 @@ export function FirmQuizPage() {
                       disabled={isAnswered}
                       onClick={() => submitMcqAnswer(opt, idx)}
                       className={cn(
-                        'w-full text-left p-4 rounded-xl border transition-all flex items-center gap-4',
+                        'w-full min-h-[52px] text-left p-3.5 sm:p-4 rounded-xl border transition-all flex items-center gap-3.5 sm:gap-4',
                         !isAnswered && 'cursor-pointer active:scale-[0.995]',
                         isAnswered && 'cursor-default',
                         cardClass
@@ -776,20 +793,20 @@ export function FirmQuizPage() {
                     >
                       <span
                         className={cn(
-                          'w-8 h-8 rounded-lg border flex items-center justify-center font-mono text-xs font-bold shrink-0 transition-colors',
+                          'w-8 h-8 rounded-lg border flex items-center justify-center font-mono text-xs font-semibold shrink-0 transition-colors',
                           letterClass
                         )}
                       >
                         {String.fromCharCode(65 + idx)}
                       </span>
-                      <div className="flex-1 text-sm sm:text-base overflow-x-auto">
+                      <div className="flex-1 min-w-0 text-sm sm:text-base overflow-x-auto">
                         <MathContent content={opt} inline />
                       </div>
                       {isAnswered && isCorrectOption && (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--tone-emerald)] shrink-0" />
                       )}
                       {isAnswered && isSelected && !isCorrectOption && (
-                        <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                        <XCircle className="w-4 h-4 text-[var(--tone-rose)] shrink-0" />
                       )}
                     </button>
                   );
@@ -806,27 +823,25 @@ export function FirmQuizPage() {
                     onChange={(e) => setOpenInput(e.target.value)}
                     placeholder="Enter your answer (e.g., 9/2, 45, 0.5)..."
                     autoComplete="off"
-                    className="w-full rounded-xl bg-[#070b13] border border-slate-700/90 px-4 py-3.5 font-mono text-base text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 transition-colors"
+                    className="glass-input w-full rounded-xl px-4 py-3.5 min-h-[48px] font-mono text-base sm:text-sm"
                   />
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <Button
                       type="button"
+                      variant="primary"
                       size="lg"
                       onClick={() => submitOpenAnswer(false)}
                       disabled={!openInput.trim()}
-                      className={cn(
-                        'flex-1 uppercase tracking-[0.14em] text-xs',
-                        theme.button
-                      )}
+                      className="flex-1 min-h-[48px]"
                     >
-                      Submit Answer
+                      Submit answer
                     </Button>
                     <Button
                       type="button"
                       variant="secondary"
                       size="lg"
                       onClick={() => submitOpenAnswer(true)}
-                      className="sm:w-44 uppercase tracking-[0.12em] text-xs"
+                      className="sm:w-44 min-h-[48px]"
                     >
                       <Eye className="w-4 h-4" />
                       Reveal
@@ -840,24 +855,23 @@ export function FirmQuizPage() {
           {/* Feedback & Worked Solution */}
           {isAnswered && (
             <div className="space-y-4">
-              <Panel
-                accent={currentIsCorrect ? 'emerald' : 'rose'}
-                className="bg-[#090f1a]"
-              >
+              <Panel accent={currentIsCorrect ? 'emerald' : 'rose'}>
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div className="flex items-center gap-2.5">
                     {currentIsCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                      <CheckCircle2 className="w-5 h-5 text-[var(--tone-emerald)]" />
                     ) : (
-                      <XCircle className="w-5 h-5 text-rose-400" />
+                      <XCircle className="w-5 h-5 text-[var(--tone-rose)]" />
                     )}
                     <h3
                       className={cn(
-                        'text-xs font-mono font-bold uppercase tracking-[0.16em]',
-                        currentIsCorrect ? 'text-emerald-400' : 'text-rose-400'
+                        'text-sm font-semibold',
+                        currentIsCorrect
+                          ? 'text-[var(--tone-emerald)]'
+                          : 'text-[var(--tone-rose)]'
                       )}
                     >
-                      {currentIsCorrect ? 'Correct Analysis' : 'Incorrect Analysis'}
+                      {currentIsCorrect ? 'Correct' : 'Incorrect'}
                     </h3>
                   </div>
 
@@ -865,64 +879,69 @@ export function FirmQuizPage() {
                     <button
                       type="button"
                       onClick={overrideAsCorrect}
-                      className="text-[11px] font-mono text-amber-400 hover:text-amber-300 underline underline-offset-4 cursor-pointer"
+                      className="min-h-[44px] px-2 text-xs font-medium text-[var(--tone-amber)] hover:opacity-80 underline underline-offset-4 cursor-pointer"
                     >
-                      Equivalent format? Mark Correct
+                      Equivalent format? Mark correct
                     </button>
                   )}
                 </div>
 
                 {!isMcq && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-                    <div className="rounded-lg bg-[#0c121e] border border-slate-800 px-3.5 py-2.5">
-                      <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                        Your Answer
+                    <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3.5 py-2.5">
+                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                        Your answer
                       </div>
                       <div
                         className={cn(
-                          'font-mono text-sm font-bold mt-1',
-                          currentIsCorrect ? 'text-emerald-400' : 'text-rose-400'
+                          'font-mono text-sm font-semibold mt-1 break-words',
+                          currentIsCorrect
+                            ? 'text-[var(--tone-emerald)]'
+                            : 'text-[var(--tone-rose)]'
                         )}
                       >
                         {records[records.length - 1]?.userAnswer ?? '—'}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-[#0c121e] border border-slate-800 px-3.5 py-2.5">
-                      <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                        Reference Answer
+                    <div className="rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3.5 py-2.5">
+                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                        Reference answer
                       </div>
-                      <div className="font-mono text-sm font-bold text-emerald-400 mt-1">
+                      <div className="font-mono text-sm font-semibold text-[var(--tone-emerald)] mt-1 overflow-x-auto">
                         <MathContent content={currentQuestion.correct} inline />
                       </div>
                     </div>
                   </div>
                 )}
 
-                <div className="pt-3 border-t border-slate-800/80">
-                  <div className="text-[10px] font-mono uppercase tracking-[0.15em] text-slate-500 mb-2">
-                    Worked Explanation
+                <div className="pt-3 border-t border-[var(--border-subtle)]">
+                  <div className="text-xs font-medium text-[var(--text-muted)] mb-2">
+                    Worked explanation
                   </div>
-                  <MathContent
-                    content={currentQuestion.explanation || 'No detailed analysis provided.'}
-                    className="text-sm leading-relaxed text-slate-300"
-                  />
+                  <div className="overflow-x-auto">
+                    <MathContent
+                      content={currentQuestion.explanation || 'No detailed analysis provided.'}
+                      className="text-sm leading-relaxed text-[var(--text-secondary)]"
+                    />
+                  </div>
                 </div>
               </Panel>
 
               <Button
                 type="button"
+                variant="primary"
                 size="lg"
                 onClick={handleNextQuestion}
-                className={cn('w-full py-3.5 uppercase tracking-[0.16em] text-xs', theme.button)}
+                className="w-full min-h-[48px]"
               >
                 {currentIdx + 1 < round.length ? (
                   <>
-                    Next Question ({currentIdx + 2}/{round.length})
+                    Next question ({currentIdx + 2}/{round.length})
                     <ArrowRight className="w-4 h-4" />
                   </>
                 ) : (
                   <>
-                    Complete &amp; View Results
+                    Complete &amp; view results
                     <Trophy className="w-4 h-4" />
                   </>
                 )}
@@ -936,25 +955,25 @@ export function FirmQuizPage() {
       {!loadingPool && !loadError && phase === 'result' && (
         <div className="space-y-6">
           <Panel accent={theme.panelAccent} className="p-6 sm:p-10 text-center">
-            <div className="flex justify-center mb-4">
-              {isNewBest && (
+            {isNewBest && (
+              <div className="flex justify-center mb-4">
                 <Badge tone="amber" className="px-3 py-1">
                   <Trophy className="w-3 h-3" />
-                  New Personal Best
+                  New personal best
                 </Badge>
-              )}
-            </div>
+              </div>
+            )}
 
             <div
               className={cn(
-                'font-mono text-6xl sm:text-7xl font-black tracking-tight tabular-nums mb-2',
+                'font-mono text-5xl sm:text-7xl font-bold tracking-tight tabular-nums mb-2',
                 theme.text
               )}
             >
               {finalAccuracy}%
             </div>
-            <div className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-slate-500 mb-8">
-              Session Accuracy — {track.name}
+            <div className="text-xs sm:text-sm font-medium text-[var(--text-muted)] mb-8">
+              Session accuracy — {track.name}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-left mb-8">
@@ -969,7 +988,7 @@ export function FirmQuizPage() {
                 tone={missedRecords.length > 0 ? 'rose' : 'emerald'}
               />
               <MetricTile
-                label="Best Local"
+                label="Best local"
                 value={`${bestRecord?.bestAccuracy ?? finalAccuracy}%`}
                 tone="amber"
               />
@@ -980,7 +999,7 @@ export function FirmQuizPage() {
                     ? formatDuration(elapsedSeconds)
                     : track.format === 'mcq'
                       ? 'MCQ'
-                      : 'OPEN'
+                      : 'Open'
                 }
                 sublabel={
                   timerEnabled && records.length > 0
@@ -994,9 +1013,10 @@ export function FirmQuizPage() {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
                 type="button"
+                variant="primary"
                 size="lg"
                 onClick={() => startQuiz()}
-                className={cn('sm:min-w-[180px] uppercase tracking-[0.14em] text-xs', theme.button)}
+                className="sm:min-w-[180px] min-h-[48px]"
               >
                 <RotateCcw className="w-4 h-4" />
                 Retry ({clampedVolume} Qs)
@@ -1006,46 +1026,46 @@ export function FirmQuizPage() {
                 variant="secondary"
                 size="lg"
                 onClick={() => setPhase('setup')}
-                className="uppercase tracking-[0.14em] text-xs"
+                className="min-h-[48px]"
               >
                 <SlidersHorizontal className="w-4 h-4" />
-                Change Setup
+                Change setup
               </Button>
-              <Link to="/tracks">
+              <Link to="/tracks" className="w-full sm:w-auto">
                 <Button
                   type="button"
                   variant="ghost"
                   size="lg"
-                  className="w-full sm:w-auto uppercase tracking-[0.14em] text-xs border border-slate-800"
+                  className="w-full sm:w-auto min-h-[48px] border border-[var(--border-subtle)]"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  Back to Tracks
+                  Back to tracks
                 </Button>
               </Link>
             </div>
           </Panel>
 
-          {/* Post-Mortem Review */}
+          {/* Post-Session Review */}
           <Panel>
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-800/80">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[var(--border-subtle)]">
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-100">
-                  Post-Session Review
+                <h3 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
+                  Post-session review
                 </h3>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
                   Inspect missed questions and worked derivations
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg bg-[#070b13] border border-slate-800 p-1">
+              <div className="flex items-center gap-1 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-1">
                 <button
                   type="button"
                   onClick={() => setReviewMode('missed')}
                   className={cn(
-                    'px-3 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer',
                     reviewMode === 'missed'
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--tone-rose-soft)] text-[var(--tone-rose)] border border-[var(--tone-rose-border)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                   )}
                 >
                   Missed ({missedRecords.length})
@@ -1054,10 +1074,10 @@ export function FirmQuizPage() {
                   type="button"
                   onClick={() => setReviewMode('all')}
                   className={cn(
-                    'px-3 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer',
+                    'min-h-[44px] px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer',
                     reviewMode === 'all'
-                      ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[var(--tone-sky-soft)] text-[var(--tone-sky)] border border-[var(--tone-sky-border)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                   )}
                 >
                   All ({records.length})
@@ -1067,11 +1087,11 @@ export function FirmQuizPage() {
 
             {displayedReviewRecords.length === 0 ? (
               <div className="py-10 text-center">
-                <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-emerald-300">
-                  Clean Sweep — Zero Missed Questions
+                <CheckCircle2 className="w-8 h-8 text-[var(--tone-emerald)] mx-auto mb-2" />
+                <p className="text-sm font-medium text-[var(--tone-emerald)]">
+                  Clean sweep — zero missed questions
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-[var(--text-muted)] mt-1">
                   Switch to &ldquo;All&rdquo; above if you want to review every worked solution.
                 </p>
               </div>
@@ -1081,60 +1101,68 @@ export function FirmQuizPage() {
                   <div
                     key={`${rec.question.id}-${idx}`}
                     className={cn(
-                      'rounded-xl bg-[#090f1a] border p-5 space-y-4',
-                      rec.isCorrect ? 'border-emerald-500/25' : 'border-rose-500/30'
+                      'rounded-2xl bg-[var(--bg-inset)] border p-4 sm:p-5 space-y-4',
+                      rec.isCorrect
+                        ? 'border-[var(--tone-emerald-border)]'
+                        : 'border-[var(--tone-rose-border)]'
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-slate-500">
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
                         Problem #{rec.question.id + 1}
                       </span>
                       <Badge tone={rec.isCorrect ? 'emerald' : 'rose'}>
                         {rec.isCorrect
                           ? rec.overridden
-                            ? 'Marked Correct'
+                            ? 'Marked correct'
                             : 'Correct'
                           : 'Missed'}
                       </Badge>
                     </div>
 
-                    <MathContent
-                      content={rec.question.question}
-                      className="text-sm text-slate-200 leading-relaxed"
-                    />
+                    <div className="overflow-x-auto">
+                      <MathContent
+                        content={rec.question.question}
+                        className="text-sm text-[var(--text-primary)] leading-relaxed"
+                      />
+                    </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                      <div className="rounded-lg bg-[#0c121e] border border-slate-800 px-3 py-2">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500 block mb-0.5">
-                          Your Answer
+                      <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3.5 py-2.5">
+                        <span className="text-[11px] font-medium text-[var(--text-muted)] block mb-0.5">
+                          Your answer
                         </span>
                         <span
                           className={cn(
-                            'font-mono font-semibold',
-                            rec.isCorrect ? 'text-emerald-400' : 'text-rose-400'
+                            'font-mono font-semibold break-words',
+                            rec.isCorrect
+                              ? 'text-[var(--tone-emerald)]'
+                              : 'text-[var(--tone-rose)]'
                           )}
                         >
                           <MathContent content={rec.userAnswer} inline />
                         </span>
                       </div>
-                      <div className="rounded-lg bg-[#0c121e] border border-slate-800 px-3 py-2">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500 block mb-0.5">
-                          Correct Answer
+                      <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3.5 py-2.5">
+                        <span className="text-[11px] font-medium text-[var(--text-muted)] block mb-0.5">
+                          Correct answer
                         </span>
-                        <span className="font-mono font-semibold text-emerald-400">
+                        <span className="font-mono font-semibold text-[var(--tone-emerald)] overflow-x-auto block">
                           <MathContent content={rec.question.correct} inline />
                         </span>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-800/80">
-                      <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500 mb-1.5">
+                    <div className="pt-3 border-t border-[var(--border-subtle)]">
+                      <div className="text-xs font-medium text-[var(--text-muted)] mb-1.5">
                         Explanation
                       </div>
-                      <MathContent
-                        content={rec.question.explanation || 'No detailed analysis provided.'}
-                        className="text-xs leading-relaxed text-slate-400"
-                      />
+                      <div className="overflow-x-auto">
+                        <MathContent
+                          content={rec.question.explanation || 'No detailed analysis provided.'}
+                          className="text-xs sm:text-[13px] leading-relaxed text-[var(--text-secondary)]"
+                        />
+                      </div>
                     </div>
                   </div>
                 ))}

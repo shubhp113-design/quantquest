@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Flame,
   Gauge,
   HelpCircle,
+  Info,
   Keyboard,
   Lightbulb,
   Lock,
@@ -69,8 +70,47 @@ import {
 import { Badge, Button, MetricTile, Panel } from '@/components/ui/Primitives';
 import { cn } from '@/lib/cn';
 
-type TrainerView = 'dashboard' | 'playing' | 'summary';
+export type AdaptiveTrainerView = 'dashboard' | 'playing' | 'summary';
 type StatWindow = 'all' | 'month' | 'week' | 'today';
+
+interface AdaptiveMathTrainerProps {
+  onViewChange?: (view: AdaptiveTrainerView) => void;
+}
+
+const SKILL_THEME: Record<
+  SkillId,
+  {
+    textClass: string;
+    barClass: string;
+    stroke: string;
+  }
+> = {
+  add: {
+    textClass: 'text-[var(--tone-sky)]',
+    barClass: 'bg-[var(--tone-sky)]',
+    stroke: 'var(--tone-sky)',
+  },
+  sub: {
+    textClass: 'text-[var(--accent)]',
+    barClass: 'bg-[var(--accent)]',
+    stroke: 'var(--accent)',
+  },
+  mul: {
+    textClass: 'text-[var(--tone-violet)]',
+    barClass: 'bg-[var(--tone-violet)]',
+    stroke: 'var(--tone-violet)',
+  },
+  div: {
+    textClass: 'text-[var(--tone-emerald)]',
+    barClass: 'bg-[var(--tone-emerald)]',
+    stroke: 'var(--tone-emerald)',
+  },
+  advanced: {
+    textClass: 'text-[var(--tone-amber)]',
+    barClass: 'bg-[var(--tone-amber)]',
+    stroke: 'var(--tone-amber)',
+  },
+};
 
 function formatWorkload(seconds: number): string {
   const s = Math.round(seconds);
@@ -95,6 +135,24 @@ function comboTierBadgeTone(tier: ComboTier): 'sky' | 'emerald' | 'amber' | 'vio
   }
 }
 
+function useIsTouchOrCompactViewport(): boolean {
+  const [compact, setCompact] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(pointer: coarse), (max-width: 639px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(pointer: coarse), (max-width: 639px)');
+    const update = () => setCompact(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  return compact;
+}
+
 function PercentileDial({
   percentile,
   threshold,
@@ -113,12 +171,12 @@ function PercentileDial({
   const strokeDashoffset = circ * (1 - pct / 100);
 
   const color = !hasSolved
-    ? '#475569'
+    ? 'var(--text-muted)'
     : pct >= threshPct
-      ? '#10b981'
+      ? 'var(--tone-emerald)'
       : pct >= threshPct - 15
-        ? '#f59e0b'
-        : '#38bdf8';
+        ? 'var(--tone-amber)'
+        : 'var(--tone-sky)';
 
   const angleRad = ((threshPct / 100) * 360 - 90) * (Math.PI / 180);
   const mx = 56 + r * Math.cos(angleRad);
@@ -126,42 +184,59 @@ function PercentileDial({
 
   return (
     <div className="relative flex flex-col items-center">
-      <svg className="h-32 w-32" viewBox="0 0 112 112">
-        <circle cx="56" cy="56" r={r} fill="none" stroke="#1e293b" strokeWidth="8" />
-        <circle
-          cx="56"
-          cy="56"
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeDasharray={circ}
-          strokeDashoffset={strokeDashoffset}
-          transform="rotate(-90 56 56)"
-          className="transition-all duration-500"
-        />
-        <circle cx={mx} cy={my} r="3.5" fill="#f8fafc" stroke="#06090f" strokeWidth="1.5" />
-      </svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono text-2xl font-black text-slate-50 tabular-nums">
-          {!hasSolved ? '—' : `${pct}%`}
-        </span>
-        <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-slate-500">
-          SPEED
-        </span>
+      <div className="relative h-32 w-32">
+        <svg className="h-32 w-32" viewBox="0 0 112 112">
+          <circle
+            cx="56"
+            cy="56"
+            r={r}
+            fill="none"
+            stroke="var(--border-strong)"
+            strokeWidth="8"
+          />
+          <circle
+            cx="56"
+            cy="56"
+            r={r}
+            fill="none"
+            stroke={color}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={circ}
+            strokeDashoffset={strokeDashoffset}
+            transform="rotate(-90 56 56)"
+            className="transition-all duration-500"
+          />
+          <circle
+            cx={mx}
+            cy={my}
+            r="3.5"
+            fill="var(--text-primary)"
+            stroke="var(--bg-canvas)"
+            strokeWidth="2"
+          />
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
+            {!hasSolved ? '—' : `${pct}%`}
+          </span>
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            Speed
+          </span>
+        </div>
       </div>
-      <span className="mt-1 font-mono text-[11px] font-semibold text-slate-300">
+      <span className="mt-1 font-mono text-xs font-medium text-[var(--text-secondary)]">
         {hasSolved ? `${adjective} speed` : `Target ≥ ${threshPct}th`}
       </span>
     </div>
   );
 }
 
-export function AdaptiveMathTrainer() {
+export function AdaptiveMathTrainer({ onViewChange }: AdaptiveMathTrainerProps) {
   const { user } = useAuth();
   const { isOnline } = useOffline();
   const userId = user?.id ?? null;
+  const isTouchOrCompact = useIsTouchOrCompactViewport();
 
   const [profile, setProfile] = useState<AdaptiveProfileState>(() =>
     loadLocalAdaptiveProfile(userId)
@@ -169,8 +244,10 @@ export function AdaptiveMathTrainer() {
   const [cloudStatus, setCloudStatus] = useState<'local' | 'syncing' | 'synced' | 'queued'>(() =>
     userId ? (isOnline ? 'synced' : 'queued') : 'local'
   );
-  const [view, setView] = useState<TrainerView>('dashboard');
+  const [view, setView] = useState<AdaptiveTrainerView>('dashboard');
   const [showCalibrate, setShowCalibrate] = useState(false);
+  const [showModelDetails, setShowModelDetails] = useState(false);
+  const [keypadHiddenOnTouch, setKeypadHiddenOnTouch] = useState(false);
   const [calibrateLevel, setCalibrateLevel] = useState<number>(() =>
     Math.max(1, Math.floor(computeOverallSkillLevel(loadLocalAdaptiveProfile(userId))))
   );
@@ -203,9 +280,10 @@ export function AdaptiveMathTrainer() {
   const activeQueueRef = useRef<AdaptiveProblem[]>([]);
   const currentIndexRef = useRef<number>(0);
   const profileRef = useRef<AdaptiveProfileState>(profile);
-  const viewRef = useRef<TrainerView>(view);
+  const viewRef = useRef<AdaptiveTrainerView>(view);
   const finishedRoundRef = useRef<boolean>(false);
   const lockedCorrectRef = useRef<boolean>(false);
+  const tunePanelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     profileRef.current = profile;
@@ -213,7 +291,8 @@ export function AdaptiveMathTrainer() {
 
   useEffect(() => {
     viewRef.current = view;
-  }, [view]);
+    onViewChange?.(view);
+  }, [onViewChange, view]);
 
   const commitProfile = useCallback(
     (next: AdaptiveProfileState) => {
@@ -355,6 +434,7 @@ export function AdaptiveMathTrainer() {
     setAnswerInput('');
     setRoundWorkload(0);
     setCorrectTransition(false);
+    setKeypadHiddenOnTouch(false);
     setView('playing');
 
     if (roundSlice[0]) {
@@ -499,7 +579,9 @@ export function AdaptiveMathTrainer() {
     setLookaheadQueue(buildLookaheadQueue(updated, LOOKAHEAD_QUEUE_SIZE));
   };
 
-  const updateSettings = (patch: Partial<Pick<AdaptiveProfileState, 'speedPreset' | 'touchKeypad' | 'flipKeypad' | 'dailyGoalSec'>>) => {
+  const updateSettings = (
+    patch: Partial<Pick<AdaptiveProfileState, 'speedPreset' | 'touchKeypad' | 'flipKeypad' | 'dailyGoalSec'>>
+  ) => {
     const updated: AdaptiveProfileState = { ...profile, ...patch };
     commitProfile(updated);
   };
@@ -578,24 +660,49 @@ export function AdaptiveMathTrainer() {
         ['7', '8', '9'],
       ];
 
+  const syncBadgeLabel =
+    cloudStatus === 'synced'
+      ? 'Cloud Synced'
+      : cloudStatus === 'syncing'
+        ? 'Syncing'
+        : cloudStatus === 'queued'
+          ? 'Queued Offline'
+          : 'Local Storage';
+
+  const syncBadgeTone: 'emerald' | 'sky' | 'amber' =
+    cloudStatus === 'synced' ? 'emerald' : cloudStatus === 'syncing' ? 'sky' : 'amber';
+
   // --- PLAYING VIEW ---
   if (view === 'playing' && activeProblem) {
     const urgent = timeRemainingFrac < 0.25;
     const warning = !urgent && timeRemainingFrac < 0.5;
-    const timerBarColor = urgent ? 'bg-rose-500' : warning ? 'bg-amber-400' : 'bg-sky-400';
+    const timerBarColor = urgent
+      ? 'bg-[var(--tone-rose)]'
+      : warning
+        ? 'bg-[var(--tone-amber)]'
+        : 'bg-[var(--tone-sky)]';
     const comboProgressPct = (currentIndex / Math.max(1, comboGoal)) * 100;
+    const showKeypad = profile.touchKeypad || (isTouchOrCompact && !keypadHiddenOnTouch);
+
+    const handleToggleKeypadInPlay = () => {
+      if (isTouchOrCompact && !profile.touchKeypad) {
+        setKeypadHiddenOnTouch((prev) => !prev);
+      } else {
+        updateSettings({ touchKeypad: !profile.touchKeypad });
+      }
+    };
 
     return (
-      <div className="mx-auto max-w-4xl py-2">
+      <div className="mx-auto max-w-4xl py-1 sm:py-3">
         {/* Top Combo HUD */}
-        <div className="mb-4 rounded-xl border border-slate-800/90 bg-[#0c121e] px-5 py-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+        <div className="mb-3 sm:mb-4 rounded-2xl glass-surface px-3.5 py-2.5 sm:px-5 sm:py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               <Badge tone={comboTierBadgeTone(getComboTier(comboGoal))}>
                 <Flame className="h-3 w-3" />
-                {getComboTier(comboGoal)} Combo
+                {getComboTier(comboGoal)}
               </Badge>
-              <span className="font-mono text-xs font-bold text-slate-200 tabular-nums">
+              <span className="font-mono text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                 {currentIndex + 1} / {comboGoal}
               </span>
               <div className="hidden sm:flex items-center gap-1">
@@ -605,49 +712,70 @@ export function AdaptiveMathTrainer() {
                     className={cn(
                       'h-1.5 w-4 rounded-full transition-all',
                       idx < currentIndex
-                        ? 'bg-emerald-400'
+                        ? 'bg-[var(--tone-emerald)]'
                         : idx === currentIndex
-                          ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]'
-                          : 'bg-slate-800'
+                          ? 'bg-[var(--accent)]'
+                          : 'bg-[var(--border-strong)]'
                     )}
                   />
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-3.5">
               <div className="text-right">
-                <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                  Target
-                </div>
-                <div className="font-mono text-xs font-bold text-slate-200">
-                  {SKILL_META[activeProblem.skill].short} · Lv.{Math.floor(activeProblem.estimatedLevel)}{' '}
-                  <span className="text-slate-500">(α {activeProblem.alpha.toFixed(1)}s)</span>
+                <div className="text-[10px] font-medium text-[var(--text-muted)]">Target</div>
+                <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                  {SKILL_META[activeProblem.skill].short} · Lv.{Math.floor(activeProblem.estimatedLevel)}
+                  <span className="hidden sm:inline text-[var(--text-muted)] font-normal">
+                    {' '}
+                    (α {activeProblem.alpha.toFixed(1)}s)
+                  </span>
                 </div>
               </div>
 
-              <div className="h-6 w-px bg-slate-800" />
+              <div className="hidden sm:block h-6 w-px bg-[var(--border-subtle)]" />
 
-              <div className="text-right">
-                <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-slate-500">
-                  Workload
-                </div>
-                <div className="font-mono text-xs font-bold text-emerald-400 tabular-nums">
+              <div className="hidden sm:block text-right">
+                <div className="text-[10px] font-medium text-[var(--text-muted)]">Workload</div>
+                <div className="font-mono text-xs font-semibold text-[var(--tone-emerald)] tabular-nums">
                   +{roundWorkload.toFixed(1)}s
                 </div>
               </div>
 
-              <Button variant="ghost" size="sm" onClick={abortCurrentQuestion}>
-                <HelpCircle className="h-3.5 w-3.5" />
-                Tip / Abort (Esc)
+              <button
+                type="button"
+                onClick={handleToggleKeypadInPlay}
+                title={showKeypad ? 'Hide numeric keypad' : 'Show numeric keypad'}
+                aria-label={showKeypad ? 'Hide numeric keypad' : 'Show numeric keypad'}
+                className={cn(
+                  'inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 min-h-[40px] text-xs font-medium transition-colors cursor-pointer',
+                  showKeypad
+                    ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent)]'
+                    : 'glass-pill text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                )}
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Keypad</span>
+              </button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={abortCurrentQuestion}
+                className="min-h-[40px] px-2.5 sm:px-3"
+              >
+                <HelpCircle className="h-4 w-4" />
+                <span className="sm:hidden">Tip</span>
+                <span className="hidden sm:inline">Tip / Abort (Esc)</span>
               </Button>
             </div>
           </div>
 
           {/* Combo Completion Progress Bar */}
-          <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-slate-800/90">
+          <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[var(--bg-inset)]">
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+              className="h-full rounded-full bg-[var(--tone-emerald)] transition-all duration-300"
               style={{ width: `${comboProgressPct}%` }}
             />
           </div>
@@ -656,29 +784,27 @@ export function AdaptiveMathTrainer() {
         {/* Main Execution Canvas */}
         <div
           className={cn(
-            'relative overflow-hidden rounded-2xl border bg-[#0c121e] shadow-[0_20px_70px_rgba(0,0,0,0.6)] transition-colors duration-75',
-            correctTransition
-              ? 'border-emerald-500/70 bg-emerald-950/30'
-              : urgent
-                ? 'border-rose-500/40'
-                : 'border-slate-800/90'
+            'relative overflow-hidden rounded-2xl glass-elevated transition-colors duration-75',
+            correctTransition &&
+              'border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)]',
+            !correctTransition && urgent && 'border-[var(--tone-rose-border)]'
           )}
         >
           {/* Per-Question Countdown Bar (min 15s timeout floor) */}
-          <div className="h-1.5 w-full bg-slate-900">
+          <div className="h-1.5 w-full bg-[var(--bg-inset)]">
             <div
               className={cn('h-full transition-[background-color] duration-200', timerBarColor)}
               style={{ width: `${Math.max(0, Math.min(100, timeRemainingFrac * 100))}%` }}
             />
           </div>
 
-          <div className="px-6 py-10 sm:px-10 sm:py-14 flex flex-col items-center text-center">
-            <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="px-4 py-6 sm:px-10 sm:py-12 flex flex-col items-center text-center">
+            <div className="mb-2 sm:mb-3 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
               <Badge tone="neutral">{SKILL_META[activeProblem.skill].label}</Badge>
-              {activeProblem.tags.slice(0, 3).map((tag) => (
+              {activeProblem.tags.slice(0, 2).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded border border-slate-800 bg-slate-900/80 px-2 py-0.5 font-mono text-[10px] text-slate-500"
+                  className="hidden sm:inline-flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]"
                 >
                   {TAG_LABELS[tag]}
                 </span>
@@ -689,61 +815,80 @@ export function AdaptiveMathTrainer() {
             <button
               type="button"
               onClick={abortCurrentQuestion}
-              title="Click or press Esc for step-by-step mental math tip"
-              className="group my-4 cursor-pointer rounded-xl px-6 py-3 transition-colors hover:bg-slate-900/70 focus:outline-none"
+              title="Tap or press Esc for step-by-step mental math tip"
+              className="group my-2 sm:my-4 cursor-pointer rounded-2xl px-4 py-2 sm:px-6 sm:py-3 transition-colors hover:bg-[var(--bg-surface-hover)] focus:outline-none"
             >
               {activeProblem.stacked ? (
-                <div className="inline-flex flex-col items-end font-mono text-4xl font-black tracking-tight text-slate-50 sm:text-6xl tabular-nums">
+                <div className="inline-flex flex-col items-end font-mono text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-6xl tabular-nums">
                   <div>{activeProblem.stacked.top}</div>
-                  <div className="border-b-2 border-slate-700 pb-2">
-                    <span className="mr-3 text-sky-400">{activeProblem.stacked.op}</span>
+                  <div className="border-b-2 border-[var(--border-strong)] pb-1.5 sm:pb-2">
+                    <span className="mr-3 text-[var(--accent)]">{activeProblem.stacked.op}</span>
                     {activeProblem.stacked.bottom}
                   </div>
                 </div>
               ) : (
-                <div className="font-mono text-5xl font-black tracking-tight text-slate-50 sm:text-7xl tabular-nums">
+                <div className="font-mono text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-7xl tabular-nums">
                   {activeProblem.eq}
                 </div>
               )}
-              <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-600 opacity-0 transition-opacity group-hover:opacity-100">
-                Click or press Esc for step-by-step mental math tip
+              <div className="mt-1.5 font-mono text-[10px] text-[var(--text-muted)] sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
+                <span className="sm:hidden">Tap problem for step-by-step tip</span>
+                <span className="hidden sm:inline">
+                  Click or press Esc for step-by-step mental math tip
+                </span>
               </div>
             </button>
 
             {/* Live Answer Display (No Dead Ends: exact digits auto-submit, comma formatted) */}
-            <div className="mt-3 flex min-h-[4.75rem] w-full max-w-sm items-center justify-center rounded-xl border border-slate-800 bg-[#06090f] px-6 py-3">
+            <div className="mt-2 sm:mt-3 flex min-h-[3.75rem] sm:min-h-[4.75rem] w-full max-w-xs sm:max-w-sm items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-2.5 sm:px-6 sm:py-3">
               <span
                 className={cn(
-                  'font-mono text-4xl font-black tracking-tight sm:text-5xl tabular-nums transition-colors',
+                  'font-mono text-3xl font-bold tracking-tight sm:text-5xl tabular-nums transition-colors',
                   correctTransition
-                    ? 'text-emerald-400'
+                    ? 'text-[var(--tone-emerald)]'
                     : answerInput
-                      ? 'text-sky-400'
-                      : 'text-slate-700'
+                      ? 'text-[var(--accent)]'
+                      : 'text-[var(--text-muted)]'
                 )}
               >
                 {answerInput ? Number(answerInput).toLocaleString() : '?'}
               </span>
             </div>
 
-            <div className="mt-5 flex items-center gap-2 font-mono text-xs text-slate-500 tabular-nums">
-              <Clock className={cn('h-3.5 w-3.5', urgent ? 'text-rose-400' : 'text-slate-500')} />
-              <span className={cn(urgent && 'font-bold text-rose-400')}>
+            {!showKeypad && (
+              <button
+                type="button"
+                onClick={handleToggleKeypadInPlay}
+                className="mt-3 glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 min-h-[40px] text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                Open touch keypad
+              </button>
+            )}
+
+            <div className="mt-3 sm:mt-4 flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] tabular-nums">
+              <Clock
+                className={cn(
+                  'h-3.5 w-3.5',
+                  urgent ? 'text-[var(--tone-rose)]' : 'text-[var(--text-muted)]'
+                )}
+              />
+              <span className={cn(urgent && 'font-semibold text-[var(--tone-rose)]')}>
                 {timeRemainingSec.toFixed(1)}s remaining
               </span>
             </div>
           </div>
 
-          {/* Optional On-Screen Touch Keypad (with Flip Keypad support) */}
-          {profile.touchKeypad && (
-            <div className="border-t border-slate-800 bg-[#080d16] p-4">
+          {/* Frosted Numeric Keypad (Auto-shown on touch/small viewports or when enabled) */}
+          {showKeypad && (
+            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 sm:p-4">
               <div className="mx-auto grid max-w-sm grid-cols-3 gap-2">
                 {keypadRows.flat().map((digit) => (
                   <button
                     key={digit}
                     type="button"
                     onClick={() => handleDigitAction(digit)}
-                    className="rounded-xl border border-slate-800 bg-[#0c121e] py-3.5 font-mono text-xl font-bold text-slate-100 transition-colors hover:border-sky-500/50 hover:bg-slate-800 active:scale-95 cursor-pointer"
+                    className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xl font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-95 touch-manipulation select-none cursor-pointer"
                   >
                     {digit}
                   </button>
@@ -751,21 +896,21 @@ export function AdaptiveMathTrainer() {
                 <button
                   type="button"
                   onClick={() => handleDigitAction('Clear')}
-                  className="rounded-xl border border-slate-800 bg-slate-900/90 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-slate-100 active:scale-95 cursor-pointer"
+                  className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 touch-manipulation select-none cursor-pointer"
                 >
                   Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDigitAction('0')}
-                  className="rounded-xl border border-slate-800 bg-[#0c121e] py-3.5 font-mono text-xl font-bold text-slate-100 hover:border-sky-500/50 hover:bg-slate-800 active:scale-95 cursor-pointer"
+                  className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xl font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] active:scale-95 touch-manipulation select-none cursor-pointer"
                 >
                   0
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDigitAction('Backspace')}
-                  className="rounded-xl border border-slate-800 bg-slate-900/90 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-slate-100 active:scale-95 cursor-pointer"
+                  className="glass-pill min-h-[48px] sm:min-h-[54px] rounded-2xl font-mono text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] active:scale-95 touch-manipulation select-none cursor-pointer"
                 >
                   ⌫ Del
                 </button>
@@ -774,28 +919,28 @@ export function AdaptiveMathTrainer() {
           )}
         </div>
 
-        {/* Shortcut Bar */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 font-mono text-[11px] text-slate-500">
+        {/* Desktop Shortcut Bar */}
+        <div className="mt-4 hidden sm:flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 font-mono text-xs text-[var(--text-muted)]">
           <span>
-            <kbd className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+            <kbd className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
               0–9
             </kbd>{' '}
-            Auto-Submit
+            Auto-submit
           </span>
           <span>
-            <kbd className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+            <kbd className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
               Space
             </kbd>{' '}
             Clear
           </span>
           <span>
-            <kbd className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+            <kbd className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
               Backspace
             </kbd>{' '}
             Delete
           </span>
           <span>
-            <kbd className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+            <kbd className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
               Esc
             </kbd>{' '}
             or Click Problem → Tip
@@ -812,36 +957,36 @@ export function AdaptiveMathTrainer() {
 
     const outcomeHeader = {
       advanced: {
-        title: `${lastSummary.comboTierAchieved ?? 'Basic'} Combo — ${lastSummary.speedAdjective} Speed`,
+        title: `${lastSummary.comboTierAchieved ?? 'Basic'} combo — ${lastSummary.speedAdjective} speed`,
         subtitle: `All ${lastSummary.solvedCount} questions cleared cleanly. Next round scales to ${lastSummary.comboTierAfter} (${lastSummary.nextComboLength} Qs).`,
         tone: 'emerald' as const,
       },
       warming: {
-        title: `Warm-Up Climbing — ${lastSummary.speedAdjective} Speed`,
-        subtitle: `Pushing warm_level back toward established peak. Next round: ${lastSummary.comboTierAfter} (${lastSummary.nextComboLength} Qs).`,
+        title: `Warm-up climbing — ${lastSummary.speedAdjective} speed`,
+        subtitle: `Pushing warm-up level back toward your established peak. Next round: ${lastSummary.comboTierAfter} (${lastSummary.nextComboLength} Qs).`,
         tone: 'sky' as const,
       },
       hold: {
-        title: `${lastSummary.comboTierAchieved ?? 'Round'} Completed — Building Speed`,
-        subtitle: `Solved all ${lastSummary.solvedCount} questions (${Math.round(lastSummary.roundPercentile * 100)}th pct < ${Math.round(lastSummary.masteryThreshold * 100)}th target). Holding level with fresh variations.`,
+        title: `${lastSummary.comboTierAchieved ?? 'Round'} completed — building speed`,
+        subtitle: `Solved all ${lastSummary.solvedCount} questions (${Math.round(lastSummary.roundPercentile * 100)}th pct vs ${Math.round(lastSummary.masteryThreshold * 100)}th target). Holding level with fresh variations.`,
         tone: 'amber' as const,
       },
       aborted: {
         title: hasSolved
-          ? `${lastSummary.comboTierAchieved ? `${lastSummary.comboTierAchieved} Combo (${lastSummary.solvedCount} Qs)` : `${lastSummary.solvedCount} Question${lastSummary.solvedCount > 1 ? 's' : ''} Accepted`} · Tip Revealed`
-          : 'Mental Math Tip Revealed',
+          ? `${lastSummary.comboTierAchieved ? `${lastSummary.comboTierAchieved} combo (${lastSummary.solvedCount} Qs)` : `${lastSummary.solvedCount} question${lastSummary.solvedCount > 1 ? 's' : ''} accepted`} · Tip revealed`
+          : 'Mental math tip revealed',
         subtitle: hasSolved
           ? `Credit kept for ${lastSummary.solvedCount} solved question${lastSummary.solvedCount > 1 ? 's' : ''} (+${lastSummary.workloadGained.toFixed(1)}s workload). Review the tip below; next round starts at 3 Qs.`
-          : 'No level penalty. Study the mental math breakdown below and press Enter for a fresh 3-question round.',
+          : 'No level penalty. Study the mental math breakdown below and start a fresh 3-question round.',
         tone: 'rose' as const,
       },
       timeout: {
         title: hasSolved
-          ? `${lastSummary.solvedCount} Question${lastSummary.solvedCount > 1 ? 's' : ''} Accepted · Time Expired`
-          : 'Time Expired — Mental Math Tip Revealed',
+          ? `${lastSummary.solvedCount} question${lastSummary.solvedCount > 1 ? 's' : ''} accepted · Time expired`
+          : 'Time expired — mental math tip revealed',
         subtitle: hasSolved
           ? `Credit kept for ${lastSummary.solvedCount} solved question${lastSummary.solvedCount > 1 ? 's' : ''}. Review the steps below; next round resets to 3 Qs.`
-          : 'No level penalty. Review the steps below and press Enter to restart.',
+          : 'No level penalty. Review the steps below to restart.',
         tone: 'rose' as const,
       },
     }[lastSummary.status];
@@ -850,36 +995,36 @@ export function AdaptiveMathTrainer() {
       <div className="space-y-6">
         {/* Newly Unlocked Skill Banner */}
         {lastSummary.newlyUnlockedSkills.length > 0 && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)] px-5 py-3.5">
             <div className="flex items-center gap-3">
-              <Unlock className="h-5 w-5 text-emerald-400" />
+              <Unlock className="h-5 w-5 text-[var(--tone-emerald)] shrink-0" />
               <div>
-                <div className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-300">
-                  New Skill Track Unlocked
+                <div className="text-xs font-semibold text-[var(--tone-emerald)]">
+                  New skill track unlocked
                 </div>
-                <div className="text-xs text-slate-300">
+                <div className="text-xs text-[var(--text-secondary)]">
                   {lastSummary.newlyUnlockedSkills.map((s) => SKILL_META[s].label).join(', ')} added
                   to your adaptive lookahead queue!
                 </div>
               </div>
             </div>
-            <Badge tone="emerald">Level 4 Milestone</Badge>
+            <Badge tone="emerald">Level 4 milestone</Badge>
           </div>
         )}
 
         {/* Mental Math Tip Card (shown prominently first whenever user pressed Esc / clicked problem / timed out) */}
         {lastSummary.abortedAttempt && (
-          <Panel accent="amber" className="bg-amber-950/10">
+          <Panel accent="amber">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/15 text-amber-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--tone-amber-border)] bg-[var(--tone-amber-soft)] text-[var(--tone-amber)]">
                   <Lightbulb className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
-                    Mental Math Tip · {lastSummary.abortedAttempt.problem.tip.headline}
+                  <h3 className="text-sm font-semibold text-[var(--tone-amber)]">
+                    Mental math tip · {lastSummary.abortedAttempt.problem.tip.headline}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-[var(--text-muted)]">
                     {SKILL_META[lastSummary.abortedAttempt.problem.skill].label} · Lv.
                     {Math.floor(lastSummary.abortedAttempt.problem.estimatedLevel)} · Ref α ={' '}
                     {lastSummary.abortedAttempt.problem.alpha.toFixed(2)}s
@@ -887,17 +1032,17 @@ export function AdaptiveMathTrainer() {
                 </div>
               </div>
               <Badge tone="rose">
-                {lastSummary.abortedAttempt.outcome === 'timeout' ? 'Timed Out' : 'Aborted (Esc)'}
+                {lastSummary.abortedAttempt.outcome === 'timeout' ? 'Timed out' : 'Revealed'}
               </Badge>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4 rounded-xl border border-slate-800 bg-[#06090f] px-5 py-4">
-              <div className="font-mono text-3xl font-black text-slate-100">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-5 py-4">
+              <div className="font-mono text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
                 {lastSummary.abortedAttempt.problem.eq}
               </div>
               <div className="flex items-baseline gap-2 font-mono">
-                <span className="text-xs uppercase tracking-widest text-slate-500">Answer</span>
-                <span className="text-3xl font-black text-emerald-400">
+                <span className="text-xs text-[var(--text-muted)]">Answer</span>
+                <span className="text-2xl sm:text-3xl font-bold text-[var(--tone-emerald)]">
                   = {lastSummary.abortedAttempt.problem.answer.toLocaleString()}
                 </span>
               </div>
@@ -907,9 +1052,9 @@ export function AdaptiveMathTrainer() {
               {lastSummary.abortedAttempt.problem.tip.steps.map((step, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-3 rounded-lg border border-slate-800/80 bg-[#0c121e] px-4 py-2.5 text-xs text-slate-200"
+                  className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5 text-xs text-[var(--text-primary)]"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500/15 font-mono text-[10px] font-bold text-amber-300">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--tone-amber-soft)] font-mono text-[11px] font-semibold text-[var(--tone-amber)]">
                     {idx + 1}
                   </span>
                   <span className="font-mono leading-relaxed">{step}</span>
@@ -917,8 +1062,8 @@ export function AdaptiveMathTrainer() {
               ))}
             </ol>
 
-            <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-2.5 text-xs text-emerald-200/90">
-              <span className="font-semibold text-emerald-400">Lock it in: </span>
+            <div className="rounded-xl border border-[var(--tone-emerald-border)] bg-[var(--tone-emerald-soft)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
+              <span className="font-semibold text-[var(--tone-emerald)]">Key takeaway: </span>
               {lastSummary.abortedAttempt.problem.tip.takeaway}
             </div>
           </Panel>
@@ -932,27 +1077,36 @@ export function AdaptiveMathTrainer() {
                 <Badge tone={outcomeHeader.tone}>Round #{lastSummary.roundNumber}</Badge>
                 {lastSummary.comboTierAchieved && (
                   <Badge tone={comboTierBadgeTone(lastSummary.comboTierAchieved)}>
-                    {lastSummary.comboTierAchieved} Combo · {lastSummary.solvedCount} Qs
+                    {lastSummary.comboTierAchieved} · {lastSummary.solvedCount} Qs
                   </Badge>
                 )}
-                <Badge tone="neutral">+{lastSummary.workloadGained.toFixed(1)}s Workload</Badge>
-                <Badge tone="sky">Today: {todayProgressPct}% of {profile.dailyGoalSec}s Goal</Badge>
+                <Badge tone="neutral">+{lastSummary.workloadGained.toFixed(1)}s workload</Badge>
+                <Badge tone="sky">
+                  Today: {todayProgressPct}% of {profile.dailyGoalSec}s
+                </Badge>
               </div>
-              <h2 className="text-xl font-extrabold tracking-tight text-slate-50 sm:text-2xl">
+              <h2 className="font-editorial text-2xl font-medium tracking-tight text-[var(--text-primary)] sm:text-3xl">
                 {outcomeHeader.title}
               </h2>
-              <p className="text-xs text-slate-400">{outcomeHeader.subtitle}</p>
+              <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                {outcomeHeader.subtitle}
+              </p>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3 md:justify-start">
-                <Button variant="primary" size="lg" onClick={startRound}>
+                <Button variant="primary" size="lg" onClick={startRound} className="min-h-[48px]">
                   <Play className="h-4 w-4 fill-current" />
-                  Next: {lastSummary.nextComboLength} Questions
-                  <kbd className="ml-1 rounded bg-sky-700/80 px-1.5 py-0.5 font-mono text-[10px]">
+                  Next: {lastSummary.nextComboLength} questions
+                  <kbd className="hidden sm:inline ml-1 rounded bg-black/20 px-1.5 py-0.5 font-mono text-[10px]">
                     ↵
                   </kbd>
                 </Button>
-                <Button variant="secondary" size="lg" onClick={() => setView('dashboard')}>
-                  Overview &amp; Telemetry
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  onClick={() => setView('dashboard')}
+                  className="min-h-[48px]"
+                >
+                  Overview &amp; telemetry
                 </Button>
               </div>
             </div>
@@ -972,6 +1126,7 @@ export function AdaptiveMathTrainer() {
             const sk = profile.skills[skill];
             const delta = lastSummary.skillDeltas[skill];
             const meta = SKILL_META[skill];
+            const skTheme = SKILL_THEME[skill];
             const warmPct = sk.level > 0 ? Math.min(100, (sk.warmLevel / sk.level) * 100) : 100;
             const isWarming = sk.warmLevel < sk.level - 0.15;
             const displayLvl = isWarming ? Math.floor(sk.warmLevel) : Math.floor(sk.level);
@@ -980,49 +1135,47 @@ export function AdaptiveMathTrainer() {
               <div
                 key={skill}
                 className={cn(
-                  'rounded-xl border bg-[#0c121e] p-4',
-                  sk.unlocked && sk.enabled
-                    ? 'border-slate-800/90'
-                    : 'border-slate-800/40 opacity-45'
+                  'glass-surface rounded-2xl p-4',
+                  (!sk.unlocked || !sk.enabled) && 'opacity-50'
                 )}
               >
-                <div className="flex items-center justify-between">
-                  <span className={cn('font-mono text-xs font-bold', meta.accent)}>
+                <div className="flex items-center justify-between gap-1">
+                  <span className={cn('font-mono text-xs font-semibold', skTheme.textClass)}>
                     {meta.symbol} {meta.label}
                   </span>
                   {delta.sessionGain > 0 ? (
-                    <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-bold text-emerald-400">
+                    <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-[var(--tone-emerald)]">
                       <ArrowUp className="h-3 w-3" />
                       {delta.sessionGain}
                     </span>
                   ) : delta.warmDelta > 0 ? (
-                    <span className="font-mono text-[10px] font-bold text-sky-400">
+                    <span className="font-mono text-[11px] font-semibold text-[var(--tone-sky)]">
                       +{delta.warmDelta.toFixed(1)}
                     </span>
                   ) : !sk.unlocked ? (
-                    <Lock className="h-3 w-3 text-slate-600" />
+                    <Lock className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                   ) : null}
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-1.5">
-                  <span className="font-mono text-2xl font-black text-slate-100 tabular-nums">
+                  <span className="font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
                     Lv.{displayLvl}
                   </span>
-                  <span className="font-mono text-[10px] text-slate-500">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
                     ({sk.level.toFixed(1)})
                   </span>
                 </div>
                 <div className="mt-2.5">
-                  <div className="mb-1 flex justify-between font-mono text-[10px] text-slate-500">
+                  <div className="mb-1 flex justify-between font-mono text-[10px] text-[var(--text-muted)]">
                     <span>{isWarming ? 'Warming' : 'Peak'}</span>
                     <span>
                       {sk.warmLevel.toFixed(1)} / {sk.level.toFixed(1)}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-inset)]">
                     <div
                       className={cn(
                         'h-full rounded-full transition-all',
-                        isWarming ? 'bg-amber-400' : meta.barClass
+                        isWarming ? 'bg-[var(--tone-amber)]' : skTheme.barClass
                       )}
                       style={{ width: `${warmPct}%` }}
                     />
@@ -1035,103 +1188,192 @@ export function AdaptiveMathTrainer() {
 
         {/* Per-Question Split Telemetry */}
         <Panel>
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-              <Gauge className="h-4 w-4 text-sky-400" />
-              Round Split Telemetry
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+              <Gauge className="h-4 w-4 text-[var(--accent)]" />
+              Round split telemetry
             </h3>
-            <span className="font-mono text-[10px] text-slate-500">
-              Click any question to view its mental math tip
+            <span className="text-xs text-[var(--text-muted)]">
+              Tap any question to inspect its mental math tip
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Expandable Cards (< md) */}
+          <div className="space-y-2.5 md:hidden">
+            {lastSummary.attempts.map((att, idx) => {
+              const pct = Math.round(att.percentile * 100);
+              const expanded = expandedAttemptIdx === idx;
+              return (
+                <div
+                  key={`${att.problem.id}-${idx}`}
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandedAttemptIdx(expanded ? null : idx)}
+                    className="w-full min-h-[56px] px-3.5 py-3 text-left flex items-center justify-between gap-3 cursor-pointer hover:bg-[var(--bg-surface-hover)] transition-colors"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 font-mono text-sm font-semibold text-[var(--text-primary)]">
+                        <span className="text-xs text-[var(--text-muted)]">#{idx + 1}</span>
+                        <span className="truncate">{att.problem.eq}</span>
+                        <span className="text-[var(--text-muted)]">=</span>
+                        <span className="text-[var(--tone-emerald)]">
+                          {att.problem.answer.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--text-muted)]">
+                        <span>Lv.{Math.floor(att.problem.estimatedLevel)}</span>
+                        <span>·</span>
+                        <span className="text-[var(--text-secondary)]">
+                          {att.timeSec.toFixed(2)}s
+                        </span>
+                        <span>(α {att.problem.alpha.toFixed(2)}s)</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {att.outcome === 'solved' ? (
+                        <Badge
+                          tone={
+                            att.percentile >= lastSummary.masteryThreshold ? 'emerald' : 'amber'
+                          }
+                        >
+                          {pct}th
+                        </Badge>
+                      ) : (
+                        <Badge tone="rose">{att.outcome}</Badge>
+                      )}
+                      {expanded ? (
+                        <ChevronUp className="h-4 w-4 text-[var(--text-muted)]" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                      )}
+                    </div>
+                  </button>
+
+                  {expanded && (
+                    <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-3 space-y-2">
+                      <div className="text-xs font-semibold text-[var(--tone-amber)]">
+                        {att.problem.tip.headline}
+                      </div>
+                      <div className="space-y-1 font-mono text-xs text-[var(--text-secondary)]">
+                        {att.problem.tip.steps.map((s, si) => (
+                          <div key={si}>
+                            <span className="text-[var(--accent)]">{si + 1}.</span> {s}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {att.problem.tags.slice(0, 3).map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-muted)]"
+                          >
+                            {TAG_LABELS[t]}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table (>= md) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
-                  <th className="py-2 pr-3">#</th>
-                  <th className="py-2 pr-3">Question</th>
-                  <th className="py-2 pr-3">Lv</th>
-                  <th className="py-2 pr-3">Time</th>
-                  <th className="py-2 pr-3">Ref (α)</th>
-                  <th className="py-2 pr-3">Speed</th>
-                  <th className="py-2 text-right">Tags</th>
+                <tr className="border-b border-[var(--border-subtle)] font-mono text-[11px] font-medium text-[var(--text-muted)]">
+                  <th className="py-2.5 pr-3">#</th>
+                  <th className="py-2.5 pr-3">Question</th>
+                  <th className="py-2.5 pr-3">Lv</th>
+                  <th className="py-2.5 pr-3">Time</th>
+                  <th className="py-2.5 pr-3">Ref (α)</th>
+                  <th className="py-2.5 pr-3">Speed</th>
+                  <th className="py-2.5 text-right">Tags</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {lastSummary.attempts.map((att, idx) => {
                   const pct = Math.round(att.percentile * 100);
                   const expanded = expandedAttemptIdx === idx;
                   return (
-                    <tr
-                      key={`${att.problem.id}-${idx}`}
-                      onClick={() => setExpandedAttemptIdx(expanded ? null : idx)}
-                      className="cursor-pointer transition-colors hover:bg-slate-900/60"
-                    >
-                      <td className="py-2.5 pr-3 font-mono text-slate-500">{idx + 1}</td>
-                      <td className="py-2.5 pr-3">
-                        <div className="flex items-center gap-2 font-mono font-bold text-slate-100">
-                          <span>{att.problem.eq}</span>
-                          <span className="text-slate-500">=</span>
-                          <span className="text-emerald-400">
-                            {att.problem.answer.toLocaleString()}
-                          </span>
-                          {expanded ? (
-                            <ChevronUp className="h-3.5 w-3.5 text-slate-500" />
+                    <Fragment key={`${att.problem.id}-${idx}`}>
+                      <tr
+                        onClick={() => setExpandedAttemptIdx(expanded ? null : idx)}
+                        className="cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                      >
+                        <td className="py-3 pr-3 font-mono text-[var(--text-muted)]">{idx + 1}</td>
+                        <td className="py-3 pr-3">
+                          <div className="flex items-center gap-2 font-mono font-semibold text-[var(--text-primary)]">
+                            <span>{att.problem.eq}</span>
+                            <span className="text-[var(--text-muted)]">=</span>
+                            <span className="text-[var(--tone-emerald)]">
+                              {att.problem.answer.toLocaleString()}
+                            </span>
+                            {expanded ? (
+                              <ChevronUp className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 pr-3 font-mono text-[var(--text-secondary)]">
+                          {Math.floor(att.problem.estimatedLevel)}
+                        </td>
+                        <td className="py-3 pr-3 font-mono text-[var(--text-primary)] tabular-nums">
+                          {att.timeSec.toFixed(2)}s
+                        </td>
+                        <td className="py-3 pr-3 font-mono text-[var(--text-muted)] tabular-nums">
+                          {att.problem.alpha.toFixed(2)}s
+                        </td>
+                        <td className="py-3 pr-3">
+                          {att.outcome === 'solved' ? (
+                            <Badge
+                              tone={
+                                att.percentile >= lastSummary.masteryThreshold
+                                  ? 'emerald'
+                                  : 'amber'
+                              }
+                            >
+                              {pct}th
+                            </Badge>
                           ) : (
-                            <ChevronDown className="h-3.5 w-3.5 text-slate-600" />
+                            <Badge tone="rose">{att.outcome}</Badge>
                           )}
-                        </div>
-                        {expanded && (
-                          <div className="mt-2 space-y-1 rounded-lg border border-slate-800 bg-[#06090f] p-3 font-mono text-[11px] font-normal text-slate-300">
-                            <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                              {att.problem.tip.headline}
-                            </div>
-                            {att.problem.tip.steps.map((s, si) => (
-                              <div key={si}>
-                                <span className="text-sky-400">{si + 1}.</span> {s}
-                              </div>
+                        </td>
+                        <td className="py-3 text-right">
+                          <div className="flex flex-wrap justify-end gap-1">
+                            {att.problem.tags.slice(0, 2).map((t) => (
+                              <span
+                                key={t}
+                                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-muted)]"
+                              >
+                                {TAG_LABELS[t]}
+                              </span>
                             ))}
                           </div>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono text-slate-400">
-                        {Math.floor(att.problem.estimatedLevel)}
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono text-slate-200 tabular-nums">
-                        {att.timeSec.toFixed(2)}s
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono text-slate-500 tabular-nums">
-                        {att.problem.alpha.toFixed(2)}s
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {att.outcome === 'solved' ? (
-                          <Badge
-                            tone={
-                              att.percentile >= lastSummary.masteryThreshold
-                                ? 'emerald'
-                                : 'amber'
-                            }
-                          >
-                            {pct}th
-                          </Badge>
-                        ) : (
-                          <Badge tone="rose">{att.outcome}</Badge>
-                        )}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        <div className="flex flex-wrap justify-end gap-1">
-                          {att.problem.tags.slice(0, 2).map((t) => (
-                            <span
-                              key={t}
-                              className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-400"
-                            >
-                              {TAG_LABELS[t]}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
+                        </td>
+                      </tr>
+                      {expanded && (
+                        <tr>
+                          <td colSpan={7} className="pb-3 pt-1">
+                            <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 font-mono text-xs text-[var(--text-secondary)]">
+                              <div className="text-[11px] font-semibold text-[var(--tone-amber)]">
+                                {att.problem.tip.headline}
+                              </div>
+                              {att.problem.tip.steps.map((s, si) => (
+                                <div key={si}>
+                                  <span className="text-[var(--accent)]">{si + 1}.</span> {s}
+                                </div>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -1145,76 +1387,122 @@ export function AdaptiveMathTrainer() {
   // --- DASHBOARD VIEW ---
   return (
     <div className="space-y-6">
+      {/* Hoisted Mobile Launchpad (< lg) so users can start training above the fold */}
+      <Panel accent="accent" className="lg:hidden space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-editorial text-xl font-medium text-[var(--text-primary)]">
+                Adaptive Trainer
+              </h2>
+              <Badge tone={syncBadgeTone}>{syncBadgeLabel}</Badge>
+            </div>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Lv.{Math.floor(overallLevel)} overall · {comboTier} ({profile.combos.next} Qs) ·{' '}
+              {todayProgressPct}% today
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setCalibrateLevel(Math.max(1, Math.floor(overallLevel)));
+              setShowCalibrate(true);
+              window.setTimeout(() => {
+                tunePanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }, 40);
+            }}
+            className="min-h-[40px] shrink-0"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Tune
+          </Button>
+        </div>
+
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={startRound}
+          className="w-full min-h-[48px] text-sm"
+        >
+          <Zap className="h-4 w-4 fill-current" />
+          Start Round ({profile.combos.next} Questions · {comboTier})
+          <ArrowRight className="h-4 w-4" />
+        </Button>
+      </Panel>
+
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4">
         <MetricTile
-          label="Skill Level"
+          label="Skill level"
           value={Math.floor(overallLevel)}
-          sublabel={`${overallLevel.toFixed(1)} avg · 5 skills`}
+          sublabel={`${overallLevel.toFixed(1)} avg`}
           tone="sky"
         />
         <MetricTile
-          label="Progress Today"
+          label="Progress today"
           value={`${todayProgressPct}%`}
-          sublabel={`${todayStats.workload}s / ${profile.dailyGoalSec}s goal`}
+          sublabel={`${todayStats.workload}s / ${profile.dailyGoalSec}s`}
           tone={todayProgressPct >= 100 ? 'emerald' : 'amber'}
         />
         <MetricTile
-          label="Next Combo"
+          label="Next combo"
           value={`${profile.combos.next} Qs`}
           sublabel={`${comboTier} · ${profile.combos.streak} streak`}
           tone={comboTier === 'Ultra' ? 'violet' : comboTier === 'Hyper' ? 'amber' : 'emerald'}
         />
         <MetricTile
-          label="Warm-Up"
+          label="Warm-up"
           value={`${Math.round(warmRatio * 100)}%`}
-          sublabel={warmRatio >= 0.995 ? 'AT PEAK' : 'WARMING UP'}
+          sublabel={warmRatio >= 0.995 ? 'at peak' : 'warming'}
           tone={warmRatio >= 0.995 ? 'emerald' : 'amber'}
         />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column: Launchpad + 5 Skill Tracks + Tune */}
-        <div className="space-y-5 lg:col-span-5">
-          <Panel accent="sky" className="space-y-5">
+        <div ref={tunePanelRef} className="space-y-5 lg:col-span-5">
+          <Panel accent="accent" className="space-y-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Brain className="h-4 w-4 text-sky-400" />
-                  <h2 className="text-sm font-bold tracking-wide text-slate-100">
-                    Adaptive Progression Engine
+                  <Brain className="h-4 w-4 text-[var(--accent)] shrink-0" />
+                  <h2 className="font-editorial text-lg font-medium text-[var(--text-primary)]">
+                    Adaptive Trainer
                   </h2>
-                  <Badge
-                    tone={
-                      cloudStatus === 'synced'
-                        ? 'emerald'
-                        : cloudStatus === 'syncing'
-                          ? 'sky'
-                          : 'amber'
-                    }
-                  >
-                    {cloudStatus === 'synced'
-                      ? 'Cloud Synced'
-                      : cloudStatus === 'syncing'
-                        ? 'Syncing'
-                        : cloudStatus === 'queued'
-                          ? 'Queued Offline'
-                          : 'Local Storage'}
-                  </Badge>
+                  <Badge tone={syncBadgeTone}>{syncBadgeLabel}</Badge>
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                  5-track MathTrainer.ai logic: frozen cognitive-load model (
-                  <span className="font-mono text-slate-300">β = 3.55</span>), 35-item lookahead
-                  queue, auto-unlocking tracks, and instant <kbd className="rounded bg-slate-800 px-1 text-[10px]">Esc</kbd> mental-math tips.
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  5-track progression with a 35-item lookahead queue and instant step-by-step tips.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setShowModelDetails((v) => !v)}
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                >
+                  <Info className="h-3 w-3" />
+                  {showModelDetails ? 'Hide model details' : 'How the adaptive engine works'}
+                </button>
+                {showModelDetails && (
+                  <p className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    Uses a frozen cognitive-load model (<span className="font-mono">β = 3.55</span>),
+                    log-logistic speed percentiles, automatic track unlocks at Lv.4, and{' '}
+                    <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 font-mono text-[10px]">
+                      Esc
+                    </kbd>{' '}
+                    / tap tips without level penalty.
+                  </p>
+                )}
               </div>
+
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   setCalibrateLevel(Math.max(1, Math.floor(overallLevel)));
                   setShowCalibrate((v) => !v);
                 }}
+                className="min-h-[40px] shrink-0"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Tune
@@ -1223,14 +1511,14 @@ export function AdaptiveMathTrainer() {
 
             {/* Calibration, Keypad & Speed Target Drawer */}
             {showCalibrate && (
-              <div className="space-y-4 rounded-xl border border-slate-800 bg-[#06090f] p-4">
+              <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                 <div>
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Mastery Speed Target
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      Mastery speed target
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500">
-                      Weights w stay frozen
+                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      Weights stay frozen
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1242,10 +1530,10 @@ export function AdaptiveMathTrainer() {
                           type="button"
                           onClick={() => updateSettings({ speedPreset: key })}
                           className={cn(
-                            'rounded-lg border px-2 py-2 text-center font-mono text-[10px] font-bold transition-colors cursor-pointer',
+                            'min-h-[44px] rounded-xl border px-2 py-2 text-center font-mono text-[11px] font-medium transition-colors cursor-pointer',
                             active
-                              ? 'border-sky-500/60 bg-sky-500/15 text-sky-300'
-                              : 'border-slate-800 bg-slate-900/80 text-slate-400 hover:border-slate-700'
+                              ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                           )}
                         >
                           {SPEED_PRESETS[key].label}
@@ -1253,55 +1541,54 @@ export function AdaptiveMathTrainer() {
                       );
                     })}
                   </div>
-                  <p className="mt-1.5 text-[11px] text-slate-500">
+                  <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
                     {SPEED_PRESETS[profile.speedPreset].description}
                   </p>
                 </div>
 
                 {/* Daily Workload Goal & Keypad Options */}
-                <div className="grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <button
                     type="button"
                     onClick={() => updateSettings({ touchKeypad: !profile.touchKeypad })}
                     className={cn(
-                      'flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer',
+                      'min-h-[44px] flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer transition-colors',
                       profile.touchKeypad
-                        ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
-                        : 'border-slate-800 bg-slate-900/70 text-slate-400'
+                        ? 'border-[var(--tone-sky-border)] bg-[var(--tone-sky-soft)] text-[var(--tone-sky)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     )}
                   >
                     <span className="flex items-center gap-1.5">
                       <Keyboard className="h-3.5 w-3.5" />
-                      Touch Keypad
+                      Touch keypad
                     </span>
-                    <span className="font-mono text-[10px]">
-                      {profile.touchKeypad ? 'ON' : 'OFF'}
+                    <span className="font-mono text-[11px]">
+                      {profile.touchKeypad ? 'On' : 'Auto'}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => updateSettings({ flipKeypad: !profile.flipKeypad })}
-                    disabled={!profile.touchKeypad}
                     className={cn(
-                      'flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-40',
-                      profile.flipKeypad && profile.touchKeypad
-                        ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
-                        : 'border-slate-800 bg-slate-900/70 text-slate-400'
+                      'min-h-[44px] flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium cursor-pointer transition-colors',
+                      profile.flipKeypad
+                        ? 'border-[var(--tone-sky-border)] bg-[var(--tone-sky-soft)] text-[var(--tone-sky)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
                     )}
                   >
-                    <span>Flip Keypad</span>
-                    <span className="font-mono text-[10px]">
-                      {profile.flipKeypad ? '7-8-9' : '1-2-3'}
+                    <span>Keypad layout</span>
+                    <span className="font-mono text-[11px]">
+                      {profile.flipKeypad ? '7-8-9 top' : '1-2-3 top'}
                     </span>
                   </button>
                 </div>
 
-                <div className="border-t border-slate-800/80 pt-3">
+                <div className="border-t border-[var(--border-subtle)] pt-3">
                   <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Daily Workload Goal
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      Daily workload goal
                     </span>
-                    <span className="font-mono text-xs font-bold text-amber-400">
+                    <span className="font-mono text-xs font-semibold text-[var(--tone-amber)]">
                       {profile.dailyGoalSec}s
                     </span>
                   </div>
@@ -1316,12 +1603,12 @@ export function AdaptiveMathTrainer() {
                   />
                 </div>
 
-                <div className="border-t border-slate-800/80 pt-3">
+                <div className="border-t border-[var(--border-subtle)] pt-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                      Baseline Level Calibration (Unlocks All 5)
+                    <span className="text-xs font-medium text-[var(--text-secondary)]">
+                      Baseline calibration (unlocks all 5)
                     </span>
-                    <span className="font-mono text-xs font-bold text-sky-400">
+                    <span className="font-mono text-xs font-semibold text-[var(--tone-sky)]">
                       Lv. {calibrateLevel}
                     </span>
                   </div>
@@ -1333,14 +1620,24 @@ export function AdaptiveMathTrainer() {
                     onChange={(e) => setCalibrateLevel(Number(e.target.value))}
                     className="terminal-range w-full"
                   />
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <Button variant="secondary" size="sm" onClick={handleApplyCalibration}>
-                      <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                      Set All to Lv.{calibrateLevel}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleApplyCalibration}
+                      className="min-h-[40px]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      Set all to Lv.{calibrateLevel}
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={handleResetProfile}>
-                      <RotateCcw className="h-3.5 w-3.5 text-rose-400" />
-                      Reset All
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleResetProfile}
+                      className="min-h-[40px] text-[var(--tone-rose)]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Reset all
                     </Button>
                   </div>
                 </div>
@@ -1350,10 +1647,10 @@ export function AdaptiveMathTrainer() {
             {/* 5 Skill Tracks */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  Skill Tracks &amp; Warm-Up
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  Skill tracks &amp; warm-up
                 </span>
-                <span className="font-mono text-[10px] text-slate-500">
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
                   {SPEED_PRESETS[profile.speedPreset].label}
                 </span>
               </div>
@@ -1361,6 +1658,7 @@ export function AdaptiveMathTrainer() {
               {ALL_SKILLS.map((skill, idx) => {
                 const sk = profile.skills[skill];
                 const meta = SKILL_META[skill];
+                const skTheme = SKILL_THEME[skill];
                 const warmPct = sk.level > 0 ? Math.min(100, (sk.warmLevel / sk.level) * 100) : 100;
                 const isWarming = sk.warmLevel < sk.level - 0.15;
                 const sessionGain = Math.floor(sk.level) - Math.floor(sk.sessionInitial);
@@ -1372,22 +1670,29 @@ export function AdaptiveMathTrainer() {
                     className={cn(
                       'rounded-xl border p-3 transition-all',
                       sk.unlocked && sk.enabled
-                        ? 'border-slate-800/90 bg-slate-950/60'
-                        : 'border-slate-800/40 bg-slate-950/30 opacity-60'
+                        ? 'border-[var(--border-subtle)] bg-[var(--bg-inset)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] opacity-55'
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 min-h-[32px]">
                       <label className="flex cursor-pointer items-center gap-2.5 select-none">
                         <input
                           type="checkbox"
                           checked={sk.unlocked && sk.enabled}
                           onChange={() => toggleSkill(skill)}
-                          className="h-4 w-4 rounded border-slate-700 bg-slate-900 accent-sky-500"
+                          className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--accent)]"
                         />
-                        <span className={cn('font-mono text-sm font-black w-5 text-center', meta.accent)}>
+                        <span
+                          className={cn(
+                            'font-mono text-sm font-bold w-5 text-center',
+                            skTheme.textClass
+                          )}
+                        >
                           {meta.symbol}
                         </span>
-                        <span className="text-xs font-semibold text-slate-200">{meta.label}</span>
+                        <span className="text-xs font-medium text-[var(--text-primary)]">
+                          {meta.label}
+                        </span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -1395,7 +1700,7 @@ export function AdaptiveMathTrainer() {
                           <button
                             type="button"
                             onClick={() => toggleSkill(skill)}
-                            className="inline-flex items-center gap-1 rounded border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono text-[9px] text-slate-400 hover:border-sky-500/40 hover:text-sky-300 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 min-h-[32px] font-mono text-[10px] text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--accent)] cursor-pointer transition-colors"
                             title="Unlocks automatically at Lv.4 in previous track, or click to unlock now"
                           >
                             <Lock className="h-2.5 w-2.5" />
@@ -1404,16 +1709,16 @@ export function AdaptiveMathTrainer() {
                         ) : (
                           <>
                             {isWarming && sk.enabled && (
-                              <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-amber-400">
-                                Warm-Up
+                              <span className="rounded-md bg-[var(--tone-amber-soft)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--tone-amber)]">
+                                Warming
                               </span>
                             )}
                             {!isWarming && sessionGain > 0 && (
-                              <span className="inline-flex items-center font-mono text-[10px] font-bold text-emerald-400">
+                              <span className="inline-flex items-center font-mono text-[11px] font-semibold text-[var(--tone-emerald)]">
                                 ↑{sessionGain}
                               </span>
                             )}
-                            <span className="font-mono text-sm font-black text-slate-100 tabular-nums">
+                            <span className="font-mono text-sm font-semibold text-[var(--text-primary)] tabular-nums">
                               Lv.{Math.floor(isWarming ? sk.warmLevel : sk.level)}
                             </span>
                           </>
@@ -1423,16 +1728,16 @@ export function AdaptiveMathTrainer() {
 
                     {sk.unlocked && (
                       <div className="mt-2 flex items-center gap-3">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--bg-surface)]">
                           <div
                             className={cn(
                               'h-full rounded-full transition-all duration-300',
-                              isWarming ? 'bg-amber-400' : meta.barClass
+                              isWarming ? 'bg-[var(--tone-amber)]' : skTheme.barClass
                             )}
                             style={{ width: `${warmPct}%` }}
                           />
                         </div>
-                        <span className="w-24 text-right font-mono text-[10px] text-slate-500 tabular-nums">
+                        <span className="w-24 text-right font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
                           {sk.warmLevel.toFixed(1)} / {sk.level.toFixed(1)}
                         </span>
                       </div>
@@ -1443,13 +1748,13 @@ export function AdaptiveMathTrainer() {
             </div>
 
             {/* Lookahead Queue Preview */}
-            <div className="rounded-xl border border-slate-800/80 bg-[#06090f] px-4 py-3">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
-                  <Target className="h-3 w-3 text-sky-400" />
-                  Lookahead Queue ({lookaheadQueue.length} Ranked)
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-3">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                  <Target className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  Lookahead queue ({lookaheadQueue.length})
                 </span>
-                <span className="font-mono text-[10px] text-slate-500">
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
                   Next {upcomingSlice.length} Qs · Σα ={' '}
                   {upcomingSlice.reduce((a, q) => a + q.alpha, 0).toFixed(1)}s
                 </span>
@@ -1458,7 +1763,7 @@ export function AdaptiveMathTrainer() {
                 {queuedTagPreview.map((label) => (
                   <span
                     key={label}
-                    className="rounded border border-slate-800 bg-slate-900/90 px-2 py-0.5 font-mono text-[10px] text-slate-400"
+                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
                   >
                     {label}
                   </span>
@@ -1470,19 +1775,19 @@ export function AdaptiveMathTrainer() {
               variant="primary"
               size="lg"
               onClick={startRound}
-              className="w-full py-3.5 text-sm uppercase tracking-[0.14em]"
+              className="w-full min-h-[48px] text-sm"
             >
               <Zap className="h-4 w-4 fill-current" />
-              Start {profile.combos.next} Questions ({comboTier})
+              Start {profile.combos.next} questions ({comboTier})
               <ArrowRight className="h-4 w-4" />
             </Button>
-            <p className="text-center font-mono text-[10px] text-slate-500">
+            <p className="hidden sm:block text-center font-mono text-[11px] text-[var(--text-muted)]">
               Press{' '}
-              <kbd className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+              <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
                 Enter
               </kbd>{' '}
               to launch ·{' '}
-              <kbd className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+              <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[var(--text-secondary)]">
                 Esc
               </kbd>{' '}
               mid-round for step-by-step tip
@@ -1496,35 +1801,33 @@ export function AdaptiveMathTrainer() {
           <Panel className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-6">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
-                  Questions Answered
+                <div className="text-xs font-medium text-[var(--text-muted)]">
+                  Questions answered
                 </div>
-                <div className="mt-1 font-mono text-2xl font-black text-slate-100 tabular-nums">
+                <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
                   {windowStats.questions.toLocaleString()}
                 </div>
               </div>
-              <div className="h-9 w-px bg-slate-800" />
+              <div className="h-9 w-px bg-[var(--border-subtle)]" />
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-500">
-                  Mental Workload
-                </div>
-                <div className="mt-1 font-mono text-2xl font-black text-violet-400 tabular-nums">
+                <div className="text-xs font-medium text-[var(--text-muted)]">Mental workload</div>
+                <div className="mt-1 font-mono text-2xl font-bold text-[var(--tone-violet)] tabular-nums">
                   {formatWorkload(windowStats.workload)}
                 </div>
               </div>
             </div>
 
-            <div className="inline-flex self-start rounded-lg border border-slate-800 bg-[#06090f] p-1 sm:self-center">
+            <div className="inline-flex self-start rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1 sm:self-center">
               {(['all', 'month', 'week', 'today'] as StatWindow[]).map((w) => (
                 <button
                   key={w}
                   type="button"
                   onClick={() => setStatWindow(w)}
                   className={cn(
-                    'rounded-md px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer',
+                    'min-h-[36px] rounded-lg px-3 py-1 font-mono text-[11px] font-medium capitalize transition-colors cursor-pointer',
                     statWindow === w
-                      ? 'bg-slate-800 text-sky-400'
-                      : 'text-slate-500 hover:text-slate-300'
+                      ? 'bg-[var(--bg-elevated)] text-[var(--accent)] shadow-sm'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   {w}
@@ -1537,32 +1840,32 @@ export function AdaptiveMathTrainer() {
           <Panel>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-                  <TrendingUp className="h-4 w-4 text-sky-400" />
-                  Level History
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                  <TrendingUp className="h-4 w-4 text-[var(--accent)]" />
+                  Level history
                 </h3>
-                <p className="mt-0.5 text-[11px] text-slate-500">
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                   Continuous skill progression across all 5 tracks
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-2.5 font-mono text-[10px]">
-                  <span className="text-slate-200">● Avg</span>
-                  <span className="text-sky-400">+</span>
-                  <span className="text-cyan-400">−</span>
-                  <span className="text-violet-400">×</span>
-                  <span className="text-emerald-400">÷</span>
-                  <span className="text-amber-400">x²</span>
+                <div className="hidden sm:flex items-center gap-2.5 font-mono text-[11px]">
+                  <span className="text-[var(--text-primary)]">● Avg</span>
+                  <span className="text-[var(--tone-sky)]">+</span>
+                  <span className="text-[var(--accent)]">−</span>
+                  <span className="text-[var(--tone-violet)]">×</span>
+                  <span className="text-[var(--tone-emerald)]">÷</span>
+                  <span className="text-[var(--tone-amber)]">x²</span>
                 </div>
-                <div className="inline-flex rounded-lg border border-slate-800 bg-[#06090f] p-0.5">
+                <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1">
                   <button
                     type="button"
                     onClick={() => setChartScope('session')}
                     className={cn(
-                      'rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer',
+                      'min-h-[34px] rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium cursor-pointer transition-colors',
                       chartScope === 'session'
-                        ? 'bg-slate-800 text-sky-400'
-                        : 'text-slate-500 hover:text-slate-300'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--accent)] shadow-sm'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     Now
@@ -1571,10 +1874,10 @@ export function AdaptiveMathTrainer() {
                     type="button"
                     onClick={() => setChartScope('all')}
                     className={cn(
-                      'rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer',
+                      'min-h-[34px] rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium cursor-pointer transition-colors',
                       chartScope === 'all'
-                        ? 'bg-slate-800 text-sky-400'
-                        : 'text-slate-500 hover:text-slate-300'
+                        ? 'bg-[var(--bg-elevated)] text-[var(--accent)] shadow-sm'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     )}
                   >
                     All
@@ -1584,13 +1887,13 @@ export function AdaptiveMathTrainer() {
             </div>
 
             {historyChartData.length < 2 ? (
-              <div className="flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/40 px-4 text-center">
-                <Activity className="mb-2.5 h-7 w-7 text-slate-700" />
-                <p className="text-xs font-semibold text-slate-400">
-                  Complete 2+ rounds to chart your Level History
+              <div className="flex h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-inset)] px-4 text-center">
+                <Activity className="mb-2.5 h-7 w-7 text-[var(--text-muted)]" />
+                <p className="text-xs font-medium text-[var(--text-secondary)]">
+                  Complete 2+ rounds to chart your level history
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-slate-600">
-                  Tracks overall Skill Level alongside +, −, ×, ÷, and Advanced
+                <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+                  Tracks overall level alongside +, −, ×, ÷, and Advanced
                 </p>
               </div>
             ) : (
@@ -1600,46 +1903,81 @@ export function AdaptiveMathTrainer() {
                     data={historyChartData}
                     margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
                   >
-                    <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid
+                      stroke="var(--border-subtle)"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
                     <XAxis
                       dataKey="round"
-                      tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
-                      axisLine={{ stroke: '#1e293b' }}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                      axisLine={{ stroke: 'var(--border-subtle)' }}
                       tickLine={false}
                     />
                     <YAxis
                       domain={['dataMin - 1', 'dataMax + 2']}
-                      tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+                      tick={{ fill: 'var(--text-muted)', fontSize: 10, fontFamily: 'JetBrains Mono' }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#080d16',
-                        borderColor: '#1e293b',
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-strong)',
                         borderRadius: '0.75rem',
+                        color: 'var(--text-primary)',
                         fontSize: '11px',
-                        fontFamily: 'JetBrains Mono',
+                        fontFamily: 'JetBrains Mono, monospace',
+                        boxShadow: 'var(--glass-shadow-elevated)',
                       }}
+                      labelStyle={{ color: 'var(--text-secondary)', marginBottom: '4px' }}
                     />
                     <Line
                       type="monotone"
                       dataKey="overall"
                       name="Overall"
-                      stroke="#f8fafc"
+                      stroke="var(--text-primary)"
                       strokeWidth={2.5}
-                      dot={{ r: 2.5 }}
+                      dot={{ r: 2.5, fill: 'var(--text-primary)' }}
                     />
-                    <Line type="monotone" dataKey="add" name="Add" stroke="#38bdf8" strokeWidth={1.5} dot={false} />
-                    <Line type="monotone" dataKey="sub" name="Sub" stroke="#22d3ee" strokeWidth={1.5} dot={false} />
-                    <Line type="monotone" dataKey="mul" name="Mul" stroke="#a78bfa" strokeWidth={1.5} dot={false} />
-                    <Line type="monotone" dataKey="div" name="Div" stroke="#10b981" strokeWidth={1.5} dot={false} />
+                    <Line
+                      type="monotone"
+                      dataKey="add"
+                      name="Add"
+                      stroke="var(--tone-sky)"
+                      strokeWidth={1.6}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="sub"
+                      name="Sub"
+                      stroke="var(--accent)"
+                      strokeWidth={1.6}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="mul"
+                      name="Mul"
+                      stroke="var(--tone-violet)"
+                      strokeWidth={1.6}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="div"
+                      name="Div"
+                      stroke="var(--tone-emerald)"
+                      strokeWidth={1.6}
+                      dot={false}
+                    />
                     <Line
                       type="monotone"
                       dataKey="advanced"
                       name="Advanced"
-                      stroke="#f59e0b"
-                      strokeWidth={1.5}
+                      stroke="var(--tone-amber)"
+                      strokeWidth={1.6}
                       dot={false}
                     />
                   </LineChart>
@@ -1650,27 +1988,27 @@ export function AdaptiveMathTrainer() {
 
           {/* Personal Weakness Targeting */}
           <Panel>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-300">
-                  <Target className="h-4 w-4 text-amber-400" />
-                  Personal Weakness Targeting
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                  <Target className="h-4 w-4 text-[var(--tone-amber)]" />
+                  Personal weakness targeting
                 </h3>
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  Tags ranked by decayed speed ratio (r = t / α) and abort rate
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  Tags ranked by decayed speed ratio (r = t / α) and tip reveal rate
                 </p>
               </div>
-              <Badge tone="neutral">{Object.keys(profile.tagStats).length} Tags Tracked</Badge>
+              <Badge tone="neutral">{Object.keys(profile.tagStats).length} tags tracked</Badge>
             </div>
 
             {topWeaknesses.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/40 px-4 py-7 text-center">
-                <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-slate-700" />
-                <p className="text-xs text-slate-400">
-                  Play a round to populate personal cognitive weakness telemetry.
+              <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-inset)] px-4 py-7 text-center">
+                <CheckCircle2 className="mx-auto mb-2 h-6 w-6 text-[var(--text-muted)]" />
+                <p className="text-xs font-medium text-[var(--text-secondary)]">
+                  Play a round to populate personal speed &amp; weakness telemetry.
                 </p>
-                <p className="mt-1 font-mono text-[11px] text-slate-600">
-                  The 35-item lookahead queue automatically upweights slow patterns &amp; aborted tags.
+                <p className="mt-1 font-mono text-[11px] text-[var(--text-muted)]">
+                  The 35-item lookahead queue automatically prioritizes slower patterns.
                 </p>
               </div>
             ) : (
@@ -1682,42 +2020,46 @@ export function AdaptiveMathTrainer() {
                   return (
                     <div
                       key={tag}
-                      className="rounded-xl border border-slate-800/80 bg-[#06090f] px-4 py-2.5"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-2.5"
                     >
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-200">
+                          <span className="text-xs font-medium text-[var(--text-primary)]">
                             {TAG_LABELS[tag]}
                           </span>
-                          <span className="font-mono text-[10px] text-slate-500">
+                          <span className="font-mono text-[11px] text-[var(--text-muted)]">
                             {stat.attempts}×
                           </span>
                         </div>
                         <div className="flex items-center gap-2 font-mono text-[11px]">
                           <span
                             className={cn(
-                              'font-bold tabular-nums',
+                              'font-semibold tabular-nums',
                               isSlow
-                                ? 'text-rose-400'
+                                ? 'text-[var(--tone-rose)]'
                                 : isMild
-                                  ? 'text-amber-400'
-                                  : 'text-emerald-400'
+                                  ? 'text-[var(--tone-amber)]'
+                                  : 'text-[var(--tone-emerald)]'
                             )}
                           >
                             {stat.ratioEma.toFixed(2)}× ref
                           </span>
                           {stat.abortEma > 0.05 && (
-                            <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] text-rose-300">
-                              {Math.round(stat.abortEma * 100)}% abort
+                            <span className="rounded-md bg-[var(--tone-rose-soft)] px-1.5 py-0.5 text-[10px] text-[var(--tone-rose)]">
+                              {Math.round(stat.abortEma * 100)}% tip
                             </span>
                           )}
                         </div>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface)]">
                         <div
                           className={cn(
                             'h-full rounded-full transition-all',
-                            isSlow ? 'bg-rose-500' : isMild ? 'bg-amber-400' : 'bg-emerald-500'
+                            isSlow
+                              ? 'bg-[var(--tone-rose)]'
+                              : isMild
+                                ? 'bg-[var(--tone-amber)]'
+                                : 'bg-[var(--tone-emerald)]'
                           )}
                           style={{ width: `${barWidth}%` }}
                         />

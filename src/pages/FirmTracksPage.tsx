@@ -128,14 +128,6 @@ const TRACK_ICONS: Record<FirmTrackId, LucideIcon> = {
   susq_psa: Puzzle,
 };
 
-const TRACK_CODES: Record<FirmTrackId, string> = {
-  mako: 'TRK-MKO',
-  davinci: 'TRK-DVT',
-  maven: 'TRK-MVN',
-  susq_qe: 'TRK-SQE',
-  susq_psa: 'TRK-PSA',
-};
-
 const ACCENT_STYLES: Record<
   FirmTrackMeta['accent'],
   {
@@ -147,39 +139,44 @@ const ACCENT_STYLES: Record<
   }
 > = {
   sky: {
-    iconBox: 'bg-sky-500/15 border-sky-500/30 text-sky-400',
-    hoverBorder: 'hover:border-sky-500/50',
-    bar: 'bg-sky-500',
-    ctaHover: 'group-hover:text-sky-400',
-    scoreText: 'text-sky-400',
+    iconBox:
+      'bg-[var(--tone-sky-soft)] border-[var(--tone-sky-border)] text-[var(--tone-sky)]',
+    hoverBorder: 'hover:border-[var(--tone-sky-border)]',
+    bar: 'bg-[var(--tone-sky)]',
+    ctaHover: 'group-hover:text-[var(--tone-sky)]',
+    scoreText: 'text-[var(--tone-sky)]',
   },
   cyan: {
-    iconBox: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-400',
-    hoverBorder: 'hover:border-cyan-500/50',
-    bar: 'bg-cyan-500',
-    ctaHover: 'group-hover:text-cyan-400',
-    scoreText: 'text-cyan-400',
+    iconBox:
+      'bg-[var(--tone-violet-soft)] border-[var(--tone-violet-border)] text-[var(--tone-violet)]',
+    hoverBorder: 'hover:border-[var(--tone-violet-border)]',
+    bar: 'bg-[var(--tone-violet)]',
+    ctaHover: 'group-hover:text-[var(--tone-violet)]',
+    scoreText: 'text-[var(--tone-violet)]',
   },
   rose: {
-    iconBox: 'bg-rose-500/15 border-rose-500/30 text-rose-400',
-    hoverBorder: 'hover:border-rose-500/50',
-    bar: 'bg-rose-500',
-    ctaHover: 'group-hover:text-rose-400',
-    scoreText: 'text-rose-400',
+    iconBox:
+      'bg-[var(--tone-rose-soft)] border-[var(--tone-rose-border)] text-[var(--tone-rose)]',
+    hoverBorder: 'hover:border-[var(--tone-rose-border)]',
+    bar: 'bg-[var(--tone-rose)]',
+    ctaHover: 'group-hover:text-[var(--tone-rose)]',
+    scoreText: 'text-[var(--tone-rose)]',
   },
   emerald: {
-    iconBox: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
-    hoverBorder: 'hover:border-emerald-500/50',
-    bar: 'bg-emerald-500',
-    ctaHover: 'group-hover:text-emerald-400',
-    scoreText: 'text-emerald-400',
+    iconBox:
+      'bg-[var(--tone-emerald-soft)] border-[var(--tone-emerald-border)] text-[var(--tone-emerald)]',
+    hoverBorder: 'hover:border-[var(--tone-emerald-border)]',
+    bar: 'bg-[var(--tone-emerald)]',
+    ctaHover: 'group-hover:text-[var(--tone-emerald)]',
+    scoreText: 'text-[var(--tone-emerald)]',
   },
   amber: {
-    iconBox: 'bg-amber-500/15 border-amber-500/30 text-amber-400',
-    hoverBorder: 'hover:border-amber-500/50',
-    bar: 'bg-amber-500',
-    ctaHover: 'group-hover:text-amber-400',
-    scoreText: 'text-amber-400',
+    iconBox:
+      'bg-[var(--tone-amber-soft)] border-[var(--tone-amber-border)] text-[var(--tone-amber)]',
+    hoverBorder: 'hover:border-[var(--tone-amber-border)]',
+    bar: 'bg-[var(--tone-amber)]',
+    ctaHover: 'group-hover:text-[var(--tone-amber)]',
+    scoreText: 'text-[var(--tone-amber)]',
   },
 };
 
@@ -212,46 +209,45 @@ export function FirmTracksPage() {
   return (
     <div>
       <PageHeader
-        title="COMPANY"
-        accentWord="TRACKS"
-        accentColor="text-sky-400"
-        subtitle="Targeted trading firm assessment pools with KaTeX math rendering and full worked solutions"
-        badge="5 Active Tracks"
-        badgeTone="sky"
+        title="Company"
+        accentWord="Tracks"
+        subtitle="Targeted trading firm assessment pools with KaTeX math rendering and full worked solutions."
+        badge="5 firm tracks"
+        badgeTone="accent"
         backTo="/"
-        backLabel="Quant Desk"
+        backLabel="Overview"
       />
 
-      {/* Telemetry Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 mb-7">
         <MetricTile
-          label="Total Question Pool"
+          label="Total question pool"
           value={stats.totalQuestions.toLocaleString()}
-          sublabel="ITEMS"
+          sublabel="items"
           tone="sky"
         />
         <MetricTile
-          label="Tracks Attempted"
+          label="Tracks attempted"
           value={`${stats.completedCount}/${FIRM_TRACKS.length}`}
-          sublabel="FIRMS"
+          sublabel="firms"
           tone="emerald"
         />
         <MetricTile
-          label="Avg Best Accuracy"
+          label="Average best accuracy"
           value={stats.avgBest !== null ? `${stats.avgBest}%` : '—'}
-          sublabel={stats.avgBest !== null ? 'LOCAL BEST' : 'UNRANKED'}
+          sublabel={stats.avgBest !== null ? 'local best' : 'unranked'}
           tone={stats.avgBest !== null && stats.avgBest >= 80 ? 'emerald' : 'amber'}
         />
         <MetricTile
-          label="Sessions Completed"
+          label="Sessions completed"
           value={stats.totalAttempts}
-          sublabel="RUNS"
+          sublabel="runs"
           tone="violet"
         />
       </div>
 
       {/* Track Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-7">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 mb-7">
         {FIRM_TRACKS.map((track) => {
           const Icon = TRACK_ICONS[track.id];
           const style = ACCENT_STYLES[track.accent];
@@ -262,15 +258,15 @@ export function FirmTracksPage() {
               key={track.id}
               to={`/tracks/${track.id}`}
               className={cn(
-                'group relative rounded-xl bg-[#0c121e] border border-slate-800/90 p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0f1727] overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.3)]',
+                'group relative rounded-2xl glass-surface p-5 sm:p-6 flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-hover)] overflow-hidden',
                 style.hoverBorder
               )}
             >
               {/* Subtle top accent stripe */}
-              <div className={cn('absolute top-0 inset-x-0 h-[2px] opacity-80', style.bar)} />
+              <div className={cn('absolute top-0 inset-x-0 h-[2px] opacity-85', style.bar)} />
 
               <div>
-                <div className="flex items-start justify-between gap-3 mb-5">
+                <div className="flex items-start justify-between gap-3 mb-4">
                   <div
                     className={cn(
                       'w-11 h-11 rounded-xl border flex items-center justify-center transition-transform group-hover:scale-105',
@@ -280,72 +276,67 @@ export function FirmTracksPage() {
                     <Icon className="w-5 h-5" />
                   </div>
 
-                  <div className="flex flex-col items-end gap-1.5">
-                    <Badge tone={track.format === 'mcq' ? 'sky' : 'emerald'}>
-                      {track.format === 'mcq' ? 'MCQ' : 'OPEN RESPONSE'}
-                    </Badge>
-                    <span className="font-mono text-[10px] text-slate-600">
-                      {TRACK_CODES[track.id]}
-                    </span>
-                  </div>
+                  <Badge tone={track.format === 'mcq' ? 'sky' : 'emerald'}>
+                    {track.format === 'mcq' ? 'MCQ' : 'Open response'}
+                  </Badge>
                 </div>
 
-                <h2 className="text-xl font-extrabold text-slate-50 tracking-tight mb-1 group-hover:text-white">
+                <h2 className="font-editorial text-xl font-medium text-[var(--text-primary)] tracking-tight mb-1">
                   {track.name}
                 </h2>
-                <div className="text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-slate-500 mb-3">
+                <div className="text-xs font-medium text-[var(--text-muted)] mb-3">
                   {track.focus}
                 </div>
-                <p className="text-xs leading-relaxed text-slate-400 mb-5">
+                <p className="text-[13px] leading-relaxed text-[var(--text-secondary)] mb-5">
                   {track.description}
                 </p>
               </div>
 
               <div>
                 {/* Metrics row */}
-                <div className="grid grid-cols-2 gap-3 rounded-lg bg-[#070b13] border border-slate-800/80 p-3 mb-4">
+                <div className="grid grid-cols-2 gap-3 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-3.5 mb-4">
                   <div>
-                    <div className="text-[9px] font-mono uppercase tracking-[0.15em] text-slate-500">
-                      Pool Size
+                    <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                      Pool size
                     </div>
-                    <div className="font-mono text-sm font-bold text-slate-100 mt-0.5">
+                    <div className="font-mono text-sm font-semibold text-[var(--text-primary)] mt-0.5">
                       {track.questionCount.toLocaleString()}{' '}
-                      <span className="text-[10px] font-normal text-slate-500">Qs</span>
+                      <span className="text-[11px] font-normal text-[var(--text-muted)]">Qs</span>
                     </div>
                   </div>
-                  <div className="border-l border-slate-800/80 pl-3">
-                    <div className="text-[9px] font-mono uppercase tracking-[0.15em] text-slate-500 flex items-center gap-1">
-                      <Trophy className="w-2.5 h-2.5 text-amber-400" />
-                      Best Accuracy
+                  <div className="border-l border-[var(--border-subtle)] pl-3">
+                    <div className="text-[11px] font-medium text-[var(--text-muted)] flex items-center gap-1">
+                      <Trophy className="w-3 h-3 text-[var(--tone-amber)]" />
+                      Best accuracy
                     </div>
                     <div
                       className={cn(
-                        'font-mono text-sm font-bold mt-0.5',
-                        scoreRec ? style.scoreText : 'text-slate-600'
+                        'font-mono text-sm font-semibold mt-0.5',
+                        scoreRec ? style.scoreText : 'text-[var(--text-muted)]'
                       )}
                     >
                       {scoreRec ? `${scoreRec.bestAccuracy}%` : '—'}
                       {scoreRec && (
-                        <span className="text-[10px] font-normal text-slate-500 ml-1.5">
-                          ({scoreRec.attempts}x)
+                        <span className="text-[11px] font-normal text-[var(--text-muted)] ml-1.5">
+                          ({scoreRec.attempts}×)
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-800/70">
+                <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)] min-h-[32px]">
                   <span
                     className={cn(
-                      'text-[11px] font-mono font-bold uppercase tracking-[0.14em] text-slate-400 transition-colors',
+                      'text-xs font-medium text-[var(--text-secondary)] transition-colors',
                       style.ctaHover
                     )}
                   >
-                    Initialize Assessment
+                    Start assessment
                   </span>
                   <ArrowUpRight
                     className={cn(
-                      'w-4 h-4 text-slate-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all',
+                      'w-4 h-4 text-[var(--text-muted)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all',
                       style.ctaHover
                     )}
                   />
@@ -357,22 +348,28 @@ export function FirmTracksPage() {
       </div>
 
       {/* Format Legend Panel */}
-      <Panel className="bg-[#090f1a]">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-400">
+      <Panel>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-[var(--text-secondary)]">
           <div className="flex items-start gap-3">
             <Badge tone="sky" className="mt-0.5 shrink-0">
               MCQ
             </Badge>
             <p className="leading-relaxed">
-              Multiple-choice assessments (Mako, Da Vinci, Maven) with instant option highlighting, keyboard selection (<span className="font-mono text-slate-300">A–D</span> / <span className="font-mono text-slate-300">1–4</span>), and full worked derivations.
+              Multiple-choice assessments (Mako, Da Vinci, Maven) with instant option highlighting,
+              keyboard selection (
+              <span className="font-mono text-[var(--text-primary)]">A–D</span> /{' '}
+              <span className="font-mono text-[var(--text-primary)]">1–4</span>), and full worked
+              derivations.
             </p>
           </div>
           <div className="flex items-start gap-3">
             <Badge tone="emerald" className="mt-0.5 shrink-0">
-              OPEN RESPONSE
+              Open response
             </Badge>
             <p className="leading-relaxed">
-              Free-input assessments (Susquehanna QE &amp; PSA) accepting integers, decimals, simplified fractions, and exact strings with smart numeric equivalence grading and missed-item review.
+              Free-input assessments (Susquehanna QE &amp; PSA) accepting integers, decimals,
+              simplified fractions, and exact strings with smart numeric equivalence grading and
+              missed-item review.
             </p>
           </div>
         </div>
